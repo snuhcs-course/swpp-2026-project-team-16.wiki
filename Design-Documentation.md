@@ -38,7 +38,8 @@ The RunTime platform follows a Client-Server architecture separating path genera
   "start_lng": 126.952,
   "target_distance_km": 5.0,
   "user_preference": "flat and uninterrupted"
-}```
+}
+```
 
 #### Response
 ```json
@@ -58,7 +59,8 @@ The RunTime platform follows a Client-Server architecture separating path genera
       "pace_strategy": "Maintain 5'00" pace on flat areas, adjust to 5'20" near the 2km mark."
     }
   ]
-}```
+}
+```
 
 
 ### Key Algorithms & Component Design
