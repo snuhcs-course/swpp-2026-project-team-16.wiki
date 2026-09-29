@@ -68,16 +68,13 @@ The RunTime platform follows a Client-Server architecture separating path genera
 ### Key Algorithms & Component Design
 
 #### 1. Geometric Waypoint Sampling
-Calculates radius $R = D / (2\pi)$ based on target distance $D$.
-
-Samples 2–3 waypoints using bearing angle sets (e.g., $90^\circ, 180^\circ, 270^\circ$).
-
-Applies feedback scaling loops if returned API path length exceeds ±10% error margin.
++ Calculates radius $R = D / (2\pi)$ based on target distance $D$.
++ Samples 2–3 waypoints using bearing angle sets (e.g., $90^\circ, 180^\circ, 270^\circ$).
++ Applies feedback scaling loops if returned API path length exceeds ±10% error margin.
 
 #### 2. Obstacle Parsing Pipeline
-Elevation: Queries Open-Elevation API for coordinate lists with local SRTM fallback/caching.
-
-Signals: Parses guidance text regex and cross-references OSM crossing=traffic_signals nodes.
++ Elevation: Queries Open-Elevation API for coordinate lists with local SRTM fallback/caching.
++ Signals: Parses guidance text regex and cross-references OSM crossing=traffic_signals nodes.
 
 ## 4. Design Patterns
 (will be documented in detail during iteration 5)
