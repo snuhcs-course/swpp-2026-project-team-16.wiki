@@ -4,13 +4,13 @@
 - **Date:** YYYY-MM-DD
 - **Attendees:** A(PM), B, C
 - **Discussion Points:**
- - Progress check
- - Blocker
- - Task allocation
+  - Progress check
+  - Blocker
+  - Task allocation
 - **Individual Progress:**
- - **A (PM):**
- - **B**
- - **C**
+  - **A (PM):**
+  - **B**
+  - **C**
 
 ## Log #1 : 2026-09-30 (Iteration 1 Kickoff)
 - **Date:** 2026-09-30
