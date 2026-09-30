@@ -4,7 +4,7 @@
 | Version | Date | Key Changes | Author |
 | :--- | :--- | :--- | :--- |
 | v0.1.0 | 2026-09-29 | Initial draft for Iteration 1 | SoonYoung Park |
-| v0.1.1 | 2026-09-30 | Scope Management Changes | SoonYoung Park |
+| v0.1.1 | 2026-09-30 | Scope Management Changes & Functional Requirements Part | SoonYoung Park |
 
 ---
 
@@ -43,7 +43,36 @@ RunTime is an AI-driven loop running route generator for urban runners. Standard
 
 ## 6. Functional Requirements
 
+### 1. User Stories
 
+We defined our core user stories using the Connextra format (`As a <role>, I want to <capability>, so that <benefit>`) based on our MVP scope.
+
+* **User 1 (Loop Route Generation with Briefing):**
+  As a traveling runner who is unfamiliar with local routes, I want to request a flat loop route of my target distance with a pacing guide, so that I can complete a smooth run at a steady pace without exhausting myself on unexpected hills.
+
+* **User 2 (Preference-based Route Request):**
+  As an urban runner who wants a steady pace, I want to request a loop route of my target distance with preferences, so that I can run from my location without stopping at traffic signals or facing steep climbs.
+
+* **User 3 (Route Management - Save & Delete):**
+  As a runner managing my routes, I want to save a generated route to my personal list and delete routes that I no longer need, so that I can easily run good routes again and keep my saved list clean.
+
+
+---
+
+### 2. User Acceptance Criteria
+
+* **Acceptance 1 (for User 1 & 2 - Route Generation & Briefing):**
+  * **Given** the user sets their current location and inputs a target distance (e.g., 5km or 10km),
+  * **When** the user taps the "Generate" button,
+  * **Then** the app displays a loop route starting and ending at the current location within a +-10% distance margin, along with a pace briefing describing segment-by-segment guidance.
+
+* **Acceptance 2 (for User 3 - Route Save & Delete Management):**
+  * **Given** the user is viewing a generated route,
+  * **When** the user taps the "Save" button,
+  * **Then** the route is stored in their saved route list.
+  * **Given** the user is viewing their list of saved routes,
+  * **When** the user selects a route and taps "Delete",
+  * **Then** the route is removed from the saved list.
 
 ---
 
