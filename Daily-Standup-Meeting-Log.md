@@ -22,10 +22,10 @@
   2. Task Confirm for TA check-in(10/7)
   3. Mock Data parsing strategy
 - **Individual Progress(Plan):**
-  -**Soonyoung(PM):** Completed initial GitHub setup, Requirements Spec & Design Doc templates, Scedule Excel, and AI collaboration Report draft.
-  -**Anton:** Set up FastAPI base server, implement '/health-check', and integrate Kakao Map routing API keys.
-  -**Yewon:** Develop signal/crosswalk parsing module using sample route JSON (Mock Data) and test LLM pace brefing prompts.
+  - **Soonyoung(PM):** Completed initial GitHub setup, Requirements Spec & Design Doc templates, Scedule Excel, and AI collaboration Report draft.
+  - **Anton:** Set up FastAPI base server, implement '/health-check', and integrate Kakao Map routing API keys.
+  - **Yewon:** Develop signal/crosswalk parsing module using sample route JSON (Mock Data) and test LLM pace brefing prompts.
 - **Key Action Items:**
-  Soonyoung: Github setup by 10/1, Prepare Android App skeleton UI by 10/2
-  Anton: Deliver '/health-check' endpoint by 10/4(or 10/5)
-  Yewon : Complete sample JSON parsing script by 10/5(or 10/6)
+  - Soonyoung: Github setup by 10/1, Prepare Android App skeleton UI by 10/2
+  - Anton: Deliver '/health-check' endpoint by 10/4(or 10/5)
+  - Yewon : Complete sample JSON parsing script by 10/5(or 10/6)
