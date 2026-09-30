@@ -18,7 +18,15 @@ RunTime is an AI-driven loop running route generator for urban runners. Standard
 
 ---
 
-## 4. Competitive Landscape
+## 4. Scope Management
+| In-Scope (What app CAN do) | Out-of-Scope (What app CANNOT do) |
+| :--- | :--- |
+| Generate returning running loop routes via AI | Real-time GPS run tracking during workout |
+| Parse crosswalks & elevation gain profile | User social feed or friend matching system |
+| Provide tailored LLM pace strategy briefing | Advanced post-run historical analytics |
+
+
+## 5. Competitive Landscape
 | Feature | Standard Maps (Kakao/Naver) | Fitness Heatmaps (Garmin/NRC) | RunTime (Ours) |
 | :--- | :---: | :---: | :---: |
 | Point-A-to-Point-A Returning Loop | X | O | **O** |
@@ -29,20 +37,20 @@ RunTime is an AI-driven loop running route generator for urban runners. Standard
 
 ---
 
-## 5. Functional Requirements
+## 6. Functional Requirements
 
 
 
 ---
 
-## 6. Non-functional Requirements
+## 7. Non-functional Requirements
 * **Response Latency:** Candidate route generation, including elevation/signal parsing and LLM briefing, must complete within 10 seconds.
 * **Accuracy:** Generated loop routes must stay within a ±10% margin of error relative to the user-requested distance.
 * **Reliability:** Commercial routing APIs combined with geometric waypoint fallback must guarantee 100% real-world walkable paths.
 
 ---
 
-## 7. User Interface Requirements (Wireframe)
+## 8. User Interface Requirements (Wireframe)
 *(To be updated with Figma or hand-drawn UI transition wireframes)*
 * **Home Input Page:** Location drop, distance slider/input, preference tags.
 * **Route Result Page:** Map view displaying loop coordinates, elevation chart, signal count summary, and LLM pace briefing box.
