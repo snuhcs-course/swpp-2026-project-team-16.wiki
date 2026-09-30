@@ -3,7 +3,7 @@
 ## 1. Document Revision History
 | Version | Date | Key Changes | Author |
 | :--- | :--- | :--- | :--- |
-| v1.0 | 2026-09-29 | Initial draft for Iteration 1 | SoonYoung Park |
+| v0.1.0 | 2026-09-29 | Initial draft for Iteration 1 | SoonYoung Park |
 
 ---
 
