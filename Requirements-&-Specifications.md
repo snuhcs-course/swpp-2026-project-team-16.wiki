@@ -4,6 +4,7 @@
 | Version | Date | Key Changes | Author |
 | :--- | :--- | :--- | :--- |
 | v0.1.0 | 2026-09-29 | Initial draft for Iteration 1 | SoonYoung Park |
+| v0.1.1 | 2026-09-30 | Scope Management Changes | SoonYoung Park |
 
 ---
 
@@ -19,11 +20,14 @@ RunTime is an AI-driven loop running route generator for urban runners. Standard
 ---
 
 ## 4. Scope Management
-| In-Scope (What app CAN do) | Out-of-Scope (What app CANNOT do) |
-| :--- | :--- |
-| Generate returning running loop routes via AI | Real-time GPS run tracking during workout |
-| Parse crosswalks & elevation gain profile | User social feed or friend matching system |
-| Provide tailored LLM pace strategy briefing | Advanced post-run historical analytics |
+| In-Scope (Iteration 1 MVP) | Next Iterations Scope | Out-of-Scope |
+| :--- | :--- | :--- |
+| • Route generation based on user input (start point, target distance) | • Elevation parsing based on user input | • Real-time GPS tracking during workout |
+| • AI LLM briefing about generated route | • Route sharing with other users | • Preferred path selection (e.g., parks, greenways) |
+| • Ability to save & store routes per user in app | • User profile & history pages | |
+| • Ability to delete saved routes | • Writing reviews for saved/community routes | |
+| | • Signal count management | |
+| | • Offline job support | |
 
 
 ## 5. Competitive Landscape
