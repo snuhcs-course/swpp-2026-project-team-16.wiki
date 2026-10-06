@@ -89,15 +89,21 @@ The RunTime platform follows a Client-Server architecture separating path genera
 ### Client UI Architecture (Android)
 
 #### Screen Flow
-[ SplashScreen ] ──(Auto)──► [ LoginScreen ] ──(On Login)──► [ RouteInputScreen ]
-                                                                     │
-                                                               (On Generate)
-                                                                     ▼
-                                                             [ GeneratingScreen ]
-                                                                     │
-                                                                (API Success)
-                                                                     ▼
-                                                            [ RouteResultScreen ]
+```text
+[ SplashScreen ]
+       │ (Auto Transition)
+       ▼
+[ LoginScreen ]
+       │ (On Login Success)
+       ▼
+[ RouteInputScreen ]
+       │ (On Generate Click)
+       ▼
+[ GeneratingScreen ]
+       │ (On API Success)
+       ▼
+[ RouteResultScreen ]
+```
 
 
 
