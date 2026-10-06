@@ -86,7 +86,7 @@ We defined our core user stories using the Connextra format (`As a <role>, I wan
 
 ## 8. User Interface Requirements (Wireframe)
 
-<img width="3024" height="4032" alt="IMG_4031" src="https://github.com/user-attachments/assets/1846972d-48cf-43e9-b044-907beccdaeb1" />
+<img width="3024" height="3024" alt="IMG_4031" src="https://github.com/user-attachments/assets/1846972d-48cf-43e9-b044-907beccdaeb1" />
 
 
 * **Home Input Page:** Location drop, distance slider/input, preference tags.
