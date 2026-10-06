@@ -86,5 +86,6 @@ We defined our core user stories using the Connextra format (`As a <role>, I wan
 
 ## 8. User Interface Requirements (Wireframe)
 <img width="3024" height="4032" alt="image" src="https://github.com/user-attachments/assets/145147a6-671f-4e48-b0d2-22c764892f9c" />
+
 * **Home Input Page:** Location drop, distance slider/input, preference tags.
 * **Route Result Page:** Map view displaying loop coordinates, elevation chart, signal count summary, and LLM pace briefing box.
