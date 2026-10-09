@@ -243,6 +243,7 @@ Authorization: Token your-token
 ### Client UI Architecture (Android)
 
 #### Screen Flow
+```text
                   [ SplashScreen ]
                          │ (Auto Transition)
                          ▼
@@ -260,7 +261,7 @@ Authorization: Token your-token
 │                        ▼                            │
 └───────────────► [ MyPageScreen ] ───────────────────┘
                (View Saved Routes / Delete / Logout)
-
+```
 ---
 
 ## 4. Design Patterns
