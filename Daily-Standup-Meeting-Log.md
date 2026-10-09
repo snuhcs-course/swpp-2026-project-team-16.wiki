@@ -49,3 +49,24 @@
   * **Yewon:** Work on Android-Backend integration using Anton's Mock Server.
   * **Anton:** Implement a simple working path-generation algorithm on the backend for immediate testing and demo execution.
   * **Soonyoung (PM):** Apply UI review feedback, update several Documentations on Wiki, and design a advanced path-generation algorithm for future (iterations).
+
+
+## Log #3 : 2026-10-09 (Iteration 1 Review & Retrospective)
+- **Date:** 2026-10-09
+- **Attendees:** Soonyoung Park(PM), Yewon Lee, Anton
+- **Goal:** Iteration 1 Review, Retrospective, and Planning for Iteration 2
+
+- **Iteration 1 Review & Accomplishments:**
+  * **End-to-End Working Prototype:** Successfully connected Android App with Django backend, enabling route generation, Gemini AI briefings, POI search, and route saving/deletion.
+  * **Deliverables Completed:** Published all Wiki documentations (Design Doc, Requirements Spec, AI Collaboration Report), uploaded demo video to `iteration-1-demo` branch, and updated project schedule/README.
+
+- **Retrospective & Lessons Learned:**
+  * **Process Improvement (AI Collaboration Report):** Compiling PR numbers, commits, and prompt histories at the very end of the iteration required significant manual effort. Moving forward into Iteration 2, we will log AI usage and PR metadata **immediately after each task/PR is completed**.
+
+- **Next Iteration (Iteration 2) Scope & Action Items:**
+  * **Project & Feature Development:**
+    * **Elevation API Integration:** Connect Open-Elevation API to parse slope and terrain data for generated routes.
+    * **Traffic Signal Parsing:** Implement regex/OSM tag parsing for `crossing=traffic_signals` to calculate and display obstacle/signal counts.
+    * **Map UI Connection:** Render actual polylines on the interactive Android map view.
+  * **Documentation & Testing:**
+    * Prepare initial **Testing Documentation** and begin writing unit/integration test suites alongside feature implementation.
