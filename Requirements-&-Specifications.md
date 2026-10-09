@@ -6,29 +6,30 @@
 | v0.1.0 | 2026-09-29 | Initial draft for Iteration 1 | SoonYoung Park |
 | v0.1.1 | 2026-09-30 | Scope Management Changes & Functional Requirements Part | SoonYoung Park |
 | v0.1.2 | 2026-10-06 | Updated backend stack (Django), routing module (TMAP Pedestrian API), and GeoJSON standard alignment | SoonYoung Park |
+| v0.1.3 | 2026-10-09 | Updated In-Scope MVP features (Point-to-Point, POI Search, Bilingual UI) and latency specs | SoonYoung Park |
 
 ---
 
 ## 2. Project Abstract
-RunTime is an AI-driven loop running route generator for urban runners. Standard navigation tools often fail to create returning loop routes and prioritize main roads with frequent traffic lights, while fitness heatmaps ignore micro-conditions. RunTime solves this via a pragmatic hybrid pipeline: combining geometric waypoint sampling with commercial pedestrian routing APIs (TMAP Pedestrian API) for guaranteed returning loops (within ±10% distance error), parsing elevation profiles and traffic signals via Open-Elevation and OpenStreetMap data, outputting geometry in GeoJSON (RFC 7946) standard, and utilizing LLMs to evaluate routes against natural-language user preferences to deliver personalized pace strategies.
+RunTime is an AI-driven running route generator for urban runners. Standard navigation tools often fail to create returning loop routes and prioritize main roads with frequent traffic lights, while fitness heatmaps ignore micro-conditions. RunTime solves this via a pragmatic hybrid pipeline: combining geometric waypoint sampling with commercial pedestrian routing APIs (TMAP Pedestrian API) for guaranteed returning loops and point-to-point routes (within ±10% distance error), parsing elevation profiles and traffic signals via Open-Elevation and OpenStreetMap data, outputting geometry in GeoJSON (RFC 7946) standard, and utilizing LLMs (Gemini) to deliver personalized pre-run briefings.
 
 ---
 
 ## 3. Target Customer
-* **Urban Runners:** Runners who want to maintain a consistent pace without frequent stops from traffic lights, pedestrian crossings, or steep inclines.
-* **Travelers & Neighborhood Visitors:** Runners in unfamiliar areas who need safe, returning running routes starting directly from their current location.
+- **Urban Runners:** Runners who want to maintain a consistent pace without frequent stops from traffic lights, pedestrian crossings, or steep inclines.
+- **Travelers & Neighborhood Visitors:** Runners in unfamiliar areas who need safe running routes (loops or point-to-point) starting directly from their current location.
 
 ---
 
 ## 4. Scope Management
 | In-Scope (Iteration 1 MVP) | Next Iterations Scope | Out-of-Scope |
 | :--- | :--- | :--- |
-| • Loop route generation based on user input (start point, target distance) | • Elevation parsing based on user input | • Real-time GPS tracking during workout |
-| • AI LLM briefing about generated route | • Route sharing with other users | • Preferred path selection (e.g., parks, greenways) |
-| • Ability to save & store routes per user in app | • User profile & history pages | |
-| • Ability to delete saved routes | • Writing reviews for saved/community routes | |
-| | • Signal count management | |
-| | • Offline job support | |
+| • Route generation based on user input (Start point, optional End point, distance) | • Real-time elevation profile rendering on map | • Real-time GPS tracking during workout |
+| • TMAP POI Place Search for start/end points | • Route sharing with other users | • Preferred path selection (e.g., parks, greenways) |
+| • AI LLM (Gemini) pre-run briefing about generated route | • Writing reviews for saved/community routes | |
+| • Ability to save & store routes per user in app | • Signal count management | |
+| • Ability to delete saved routes | • Offline job support | |
+| • Bilingual UI support (Korean & English) | | |
 
 
 ## 5. Competitive Landscape
@@ -48,13 +49,13 @@ RunTime is an AI-driven loop running route generator for urban runners. Standard
 
 We defined our core user stories using the Connextra format (`As a <role>, I want to <capability>, so that <benefit>`) based on our MVP scope.
 
-* **User 1 (Loop Route Generation with Briefing):**
-  As a traveling runner who is unfamiliar with local routes, I want to request a flat loop route of my target distance with a pacing guide, so that I can complete a smooth run at a steady pace without exhausting myself on unexpected hills.
+- **User 1 (Loop & Point-to-Point Route Generation with Briefing):**
+  As a traveling runner who is unfamiliar with local routes, I want to request a loop route or point-to-point route of my target distance with an LLM briefing, so that I can complete a smooth run at a steady pace.
 
-* **User 2 (Preference-based Route Request):**
-  As an urban runner who wants a steady pace, I want to request a loop route of my target distance with preferences, so that I can run from my location without stopping at traffic signals or facing steep climbs.
+- **User 2 (Place Search & Language Preference):**
+  As an international or local urban runner, I want to search for starting/ending points by place name and switch the app language (Korean/English), so that I can easily plan my run regardless of language barriers.
 
-* **User 3 (Route Management - Save & Delete):**
+- **User 3 (Route Management - Save & Delete):**
   As a runner managing my routes, I want to save a generated route to my personal list and delete routes that I no longer need, so that I can easily run good routes again and keep my saved list clean.
 
 
@@ -62,25 +63,32 @@ We defined our core user stories using the Connextra format (`As a <role>, I wan
 
 ### 2. User Acceptance Criteria
 
-* **Acceptance 1 (for User 1 & 2 - Route Generation & Briefing):**
-  * **Given** the user sets their current location and inputs a target distance (e.g., 5km or 10km),
+- **Acceptance 1 (for User 1 - Route Generation & Briefing):**
+  * **Given** the user sets a starting location (and optional end location) and inputs a target distance (in km),
   * **When** the user taps the "Generate" button,
-  * **Then** the app displays a loop route starting and ending at the current location within a +-10% distance margin, along with a pace briefing describing segment-by-segment guidance.
+  * **Then** the app displays a route matching the parameters within a ±10% distance margin, along with an LLM-generated pre-run briefing.
+  * **And** if distance parameters trigger fallback shortest path logic, a clear notice (`is_shortest_path`) is provided to the user.
 
-* **Acceptance 2 (for User 3 - Route Save & Delete Management):**
+- **Acceptance 2 (for User 2 - Place Search & Bilingual UI):**
+  * **Given** the user types a location keyword in the search bar,
+  * **When** the search request is sent,
+  * **Then** top TMAP POI search results are returned and displayed.
+  * **And** when the language toggle button is tapped, the entire UI and briefings switch between Korean and English.
+
+- **Acceptance 3 (for User 3 - Route Save & Delete Management):**
   * **Given** the user is viewing a generated route,
   * **When** the user taps the "Save" button,
-  * **Then** the route is stored in their saved route list.
-  * **Given** the user is viewing their list of saved routes,
+  * **Then** the route is stored in their saved route list on My Page.
+  * **Given** the user is viewing their list of saved routes in My Page,
   * **When** the user selects a route and taps "Delete",
   * **Then** the route is removed from the saved list.
 
 ---
 
 ## 7. Non-functional Requirements
-* **Response Latency:** Candidate route generation, including TMAP pedestrian routing and LLM briefing, must complete within 10 seconds.
-* **Accuracy:** Generated loop routes must stay within a ±10% margin of error relative to the user-requested distance.
-* **Reliability:** TMAP Pedestrian Routing API combined with geometric waypoint fallback must guarantee 100% real-world walkable paths.
+- **Response Latency:** Candidate route generation and LLM briefings should typically complete within 10 seconds. For fresh map data requests from public map servers, a maximum server timeout limit of 35 seconds is enforced with an appropriate fallback notice (HTTP 503).
+- **Accuracy:** Generated loop routes must stay within a ±10% margin of error relative to the user-requested distance.
+- **Reliability:** TMAP Pedestrian Routing API combined with geometric waypoint fallback guarantees 100% real-world walkable paths.
 
 ---
 
@@ -89,5 +97,6 @@ We defined our core user stories using the Connextra format (`As a <role>, I wan
 <img width="3024" height="3024" alt="IMG_4031" src="https://github.com/user-attachments/assets/1846972d-48cf-43e9-b044-907beccdaeb1" />
 
 
-* **Home Input Page:** Location drop, distance slider/input, preference tags.
-* **Route Result Page:** Map view displaying loop coordinates, elevation chart, signal count summary, and LLM pace briefing box.
+- **Home Input Page:** Location input/POI search, optional end point, distance slider/input, language toggle button.
+- **Route Result Page:** Canvas/Map view displaying generated coordinates, distance summary, shortest path notice, and LLM pre-run briefing box.
+- **My Page:** List of saved user routes with detail view, delete functionality, and user profile information.
