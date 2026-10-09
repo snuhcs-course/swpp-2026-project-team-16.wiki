@@ -1,6 +1,7 @@
 # AI Collaboration Report: Iteration 1 (2026-09-28 ~ 2026-10-09)
 
 **Written by:** Soonyoung Park | **Contributors:** Yewon Lee, Anton
+
 **Tools used:** Claude Code (Agent), ChatGPT (GPT-4o), GitHub Copilot
 
 ---
