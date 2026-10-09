@@ -70,3 +70,6 @@
     * **Map UI Connection:** Render actual polylines on the interactive Android map view.
   * **Documentation & Testing:**
     * Prepare initial **Testing Documentation** and begin writing unit/integration test suites alongside feature implementation.
+    * Prepare **Midterm Presentation**.
+
+- **Iteration2 Kickoff Meeting Date:**
