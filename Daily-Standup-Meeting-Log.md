@@ -72,4 +72,45 @@
     * Prepare initial **Testing Documentation** and begin writing unit/integration test suites alongside feature implementation.
     * Prepare **Midterm Presentation**.
 
-- **Iteration2 Kickoff Meeting Date:**
+- **Iteration2 Kickoff Meeting Date:** 2026-10-13
+
+
+## Log #4 : 2026-10-13 (Iteration 2 Kickoff)
+- **Date:** 2026-10-13
+- **Attendees:** Soonyoung Park(PM), Yewon Lee, Anton
+- **Goal:** Decide the Iteration 2 tasks, owners, and deadlines
+
+* **Task Allocation & Deadlines:**
+  * **Anton:** Fix loop generation error (10/15), backend route name change (10/14), account management backend - sign-up, log-in (10/14).
+  * **Soonyoung (PM):** Connect elevation data (10/15), connect traffic signal data (10/15), connect the data to the map UI (10/16).
+  * **Yewon:** Account management UI (10/14), account management front-back integration (10/15), scoring function and data-based LLM briefing (10/16), integration test, midterm presentation (10/19).
+  * **Everyone:** Unit tests for their own parts and ground truth collection (10/17).
+
+* **Key Decisions:**
+  * **Elevation on the map:** Show slope by color (uphill red, flat yellow, downhill green).
+  * **Scoring function:** Rank the 2-3 loop candidates with `score = w1 x elevation gain + w2 x traffic signals + w3 x distance error`. Weights stay fixed for now; in Iteration 3 the LLM adjusts them to the user's preference.
+  * **Data-based LLM briefing:** Put the calculated numbers into the briefing (e.g. total climb 25m, 3 traffic lights, uphill from 2.1km).
+  * **Testing:** Unit tests for each part (e.g. 3 signal nodes within 20m count as 1, an elevation list gives the right total climb). Integration test from the start point through loop generation, elevation/signal parsing, scoring, and briefing. Ground truth: count traffic lights and check elevation at a few places by hand or on a map, and compare with the system values.
+
+* **Iteration 3 & 4 Preview:**
+  * **Iteration 3:** Run tracking (GPS, background recording, run summary), offline route view, turn-by-turn voice guidance, route review (star rating, comment), LLM preference mapping (natural language to scoring weights), run history.
+  * **Iteration 4:** Route sharing and explore, running group, off-route detection and return guidance, external pilot test (2-3 users) and bug fixes, feature freeze and deployment build.
+
+
+## Log #5 : 2026-10-19 (Iteration 2 Mid Progress Check)
+- **Date:** 2026-10-19
+- **Attendees:** Soonyoung Park(PM), Yewon Lee, Anton
+- **Goal:** Check progress against the kickoff plan
+
+* **Progress Check:**
+  * **Done:** Everything except testing and the data-to-map UI connection.
+    * Elevation data (PR #8), traffic signal counting (PR #12)
+    * Loop generation error fix, account backend - log-out and Google log-in (PR #9), route name (PR #11, app side PR #14)
+    * Account management UI (PR #10), front-back integration (PR #15), scoring function and data-based briefing with 3 route options (PR #16)
+  * **Added during the iteration:** Demo build fix (PR #13), local Seoul street graph because the public Overpass server was at capacity (PR #17), swipe-to-delete for saved routes (PR #18).
+  * **Not done yet:** Connecting the data to the map UI (slope colors), unit/integration tests, and ground truth collection.
+
+* **Next Steps (owners from the kickoff plan):**
+  * **Soonyoung (PM):** Connect the data to the map UI (slope colors).
+  * **Yewon:** Integration test, midterm presentation.
+  * **Everyone:** Unit tests for their own parts and ground truth collection.
