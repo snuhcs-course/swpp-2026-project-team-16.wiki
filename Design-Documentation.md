@@ -329,7 +329,7 @@ Authorization: Token your-token
 ---
 
 ### Client UI Architecture (Android)
-
+![Screen Flow](https://plain-apac-prod-public.komododecks.com/202610/21/2J0S61pyAFuPUVvxCQkW/image.png)
 #### Screen Flow
 ```text
                   [ SplashScreen ]
