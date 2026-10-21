@@ -77,13 +77,13 @@
 
 ## Log #4 : 2026-10-13 (Iteration 2 Kickoff)
 - **Date:** 2026-10-13
-- **Attendees:** Soonyoung Park(PM), Yewon Lee, Anton
+- **Attendees:** Yewon Lee(PM), Soonyoung Park, Anton
 - **Goal:** Decide the Iteration 2 tasks, owners, and deadlines
 
 * **Task Allocation & Deadlines:**
   * **Anton:** Fix loop generation error (10/15), backend route name change (10/14), account management backend - sign-up, log-in (10/14).
-  * **Soonyoung (PM):** Connect elevation data (10/15), connect traffic signal data (10/15), connect the data to the map UI (10/16).
-  * **Yewon:** Account management UI (10/14), account management front-back integration (10/15), scoring function and data-based LLM briefing (10/16), integration test, midterm presentation (10/19).
+  * **Soonyoung:** Connect elevation data (10/15), connect traffic signal data (10/15), connect the data to the map UI (10/16).
+  * **Yewon (PM):** Account management UI (10/14), account management front-back integration (10/15), scoring function and data-based LLM briefing (10/16), integration test, midterm presentation (10/19).
   * **Everyone:** Unit tests for their own parts and ground truth collection (10/17).
 
 * **Key Decisions:**
@@ -99,7 +99,7 @@
 
 ## Log #5 : 2026-10-19 (Iteration 2 Mid Progress Check)
 - **Date:** 2026-10-19
-- **Attendees:** Soonyoung Park(PM), Yewon Lee, Anton
+- **Attendees:** Yewon Lee(PM), Soonyoung Park, Anton
 - **Goal:** Check progress against the kickoff plan
 
 * **Progress Check:**
@@ -111,6 +111,6 @@
   * **Not done yet:** Connecting the data to the map UI (slope colors), unit/integration tests, and ground truth collection.
 
 * **Next Steps (owners from the kickoff plan):**
-  * **Soonyoung (PM):** Connect the data to the map UI (slope colors).
-  * **Yewon:** Integration test, midterm presentation.
+  * **Soonyoung:** Connect the data to the map UI (slope colors).
+  * **Yewon (PM):** Integration test, midterm presentation.
   * **Everyone:** Unit tests for their own parts and ground truth collection.
