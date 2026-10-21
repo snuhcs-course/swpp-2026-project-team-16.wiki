@@ -7,6 +7,7 @@
 | v0.1.1 | 2026-10-06 | Updated backend stack (Django), routing module (TMAP API), UI architecture | SoonYoung Park |
 | v0.1.2 | 2026-10-07 | Added full current JSON API | Anton |
 | v0.1.3 | 2026-10-09 | Refined screen flow/LLM spec (Gemini), added Iteration 1 Prototype Findings | SoonYoung Park |
+| v0.2.0 | 2026-10-21 | Iteration 2: architecture (local street graph, elevation, scoring), auth & route APIs, algorithms, screen flow, Iteration 2 findings | Yewon Lee |
 
 ---
 
@@ -15,20 +16,28 @@
 ### System Architecture
 The RunTime platform follows a Client-Server architecture separating path generation, data parsing, and AI evaluation.
 
-[ Android App ] 
-      │ (HTTP / REST API)
+```text
+[ Android App ]  (Jetpack Compose, NAVER Map, Credential Manager for Google sign-in)
+      │ (HTTP / REST API, Token auth)
       ▼
 [ Django Backend ]
-  ├── 1. Waypoint Sampler Engine (OSM / NetworkX / Scikit-Learn)
-  ├── 2. Routing Module (TMAP Pedestrian & Place Search API)
-  ├── 3. Obstacle Parser (Open-Elevation API + OpenStreetMap Regex)
-  └── 4. LLM Evaluation Engine (Google Gemini 3.1 Flash Lite API)
+  ├── 1. Street Graph (local Seoul OSM walking graph; Overpass API fallback outside Seoul)
+  ├── 2. Waypoint Sampler & Router (OSMnx / NetworkX shortest paths)
+  ├── 3. Route Features (Open-Meteo elevation, OSM traffic signal nodes)
+  ├── 4. Scoring (rank candidates, return top 3 options)
+  ├── 5. LLM Briefing (Google Gemini 3.1 Flash Lite API)
+  ├── 6. Place Search (TMAP POI API)
+  └── 7. Accounts (register / log-in / Google log-in / log-out)
+```
+
+The app also calls the Open-Elevation API to show slope details and slope colors on the result screen.
 
 #### Architectural Rationale
 - Client-Server Model: Offloads heavy geometric sampling, OSM data parsing, and LLM API calls from the mobile device to the server, ensuring low mobile resource usage.
 - REST API over WebSocket: Request-response style fits the workflow well (user submits parameters once, server computes and returns 2-3 route candidates).
 - Django Backend Framework: Selected over lightweight frameworks to utilize built-in ORM for User/Route data management and structured REST API views.
-- TMAP Pedestrian API & POI Integration: Chosen for superior pedestrian pathing (sidewalks, footpaths, crosswalks) and native place searching.
+- TMAP POI Integration: Chosen for native Korean place searching. Walking routes are generated on the OpenStreetMap walking network instead of the TMAP Pedestrian API, so that we can control waypoints, count traffic signals, and measure elevation on the same graph.
+- Local Street Graph: The public Overpass API was at capacity during Iteration 2 and route generation failed for uncached areas. The Seoul walking graph is now built once from a BBBike OSM extract and stored on the server.
 
 ---
 
@@ -47,6 +56,27 @@ The RunTime platform follows a Client-Server architecture separating path genera
 #### 3. Planned Features for Next Iteration
 - Map Connection (UI Integration): Render interactive map views with polylines on the Android UI (connecting generated coordinate lists).
 - Enhanced Obstacle Parsing: Wire up elevation profiles and crosswalk/traffic signal counters into user-facing route summaries.
+
+---
+
+### Prototype Findings (Iteration 2)
+
+#### 1. Attempted Features & Results
+- Account Management: Sign-up / log-in / log-out screens with validation on both app and server, Google sign-in (Credential Manager + server-side ID token check), server-side token revocation, and returning to log-in when the session expires.
+- Elevation & Signals: Elevation analysis in the app (Open-Elevation, slope sections and slope colors on the map) and traffic signal counting from OSM `highway=traffic_signals` nodes.
+- Scoring & Options: Candidates are scored with elevation gain, traffic signals, and distance error; the top 3 are shown as option boxes, each with its own data-based briefing.
+- Route Naming: Saved routes can be named and renamed; the app shows "start -> end [distance]" until renamed.
+- Local Street Graph: Route generation in Seoul now takes about 0.1-2s for map data (previously a fresh Overpass request could take 35-64s or fail).
+
+#### 2. Design Changes Based on Learnings
+- Overpass Dependency: The public Overpass server returned "at capacity" errors, blocking end-to-end testing for new areas. We moved to a local Seoul graph built with `python manage.py build_street_graph`.
+- Route Name Optional: Requiring a name when saving (PR #11) broke saving from the app; the name became optional with a default display title (PR #14).
+- Elevation on the Server: Scoring and briefings need elevation before the response is sent, so the backend now measures elevation itself (Open-Meteo). The app still uses Open-Elevation for slope details, so the numbers can differ slightly.
+
+#### 3. Planned Features for Next Iteration
+- Run tracking (GPS, background recording, run summary) and run history.
+- Turn-by-turn voice guidance and route reviews.
+- LLM preference mapping: adjust scoring weights from the user's natural-language preferences.
 
 ---
 
@@ -95,6 +125,11 @@ POST /api/v1/auth/login/ returns **200 OK** when login succeeds:
 
 It returns **400 Bad Request** if username or password is missing, and **401 Unauthorized** if the credentials are invalid.
 
+##### Google Log-in / Log-out
+POST /api/v1/auth/google/ takes `{"credential": "<Google ID token>"}` and returns the same data as log-in for an existing user with that email. It returns **401** for an invalid token, **404** if no account uses the email (the app then opens sign-up), and **409** if several accounts use the email.
+
+POST /api/v1/auth/logout/ (authenticated) deletes the user's token and returns **200 OK**.
+
 ##### Generate a Route
 POST /api/v1/routes/generate/ returns **200 OK**:
 
@@ -102,10 +137,9 @@ POST /api/v1/routes/generate/ returns **200 OK**:
   "status": "success",
   "data": {
     "temporary_route_id": 123,
-    "is_shortest_path": false,
     "route": {
       "distance": 2500,
-      "briefing": "Enjoy a flat 2.5 km loop along quiet neighborhood sidewalks.",
+      "briefing": "This 2.5km route has 25m of climbing and 2 traffic lights.",
       "route": [
         {
           "type": "LineString",
@@ -114,12 +148,21 @@ POST /api/v1/routes/generate/ returns **200 OK**:
             [126.9791, 37.5672]
           ]
         }
-      ]
-    }
+      ],
+      "is_shortest_path": false,
+      "traffic_light_count": 2,
+      "elevation_gain_m": 25,
+      "score": 45.0
+    },
+    "options": [
+      {"temporary_route_id": 123, "route": {"...": "same as route above"}},
+      {"temporary_route_id": 124, "route": {"...": "second option"}},
+      {"temporary_route_id": 125, "route": {"...": "third option"}}
+    ]
   }
 }
 
-The returned distance is the generated route distance in meters. Invalid input returns **400 Bad Request**. Public map data timeouts (>35s) return **503 Service Unavailable**.
+`options` has up to 3 routes, best (lowest score) first; the top-level fields are the same as `options[0]`. The returned distance is the generated route distance in meters. `elevation_gain_m` is `null` if the elevation lookup fails. Invalid input returns **400 Bad Request**. Map data timeouts (>35s) return **503 Service Unavailable**.
 
 ##### Saved Routes
 GET /api/v1/routes/saved/ returns **200 OK** with an array of saved routes. If the user has no saved routes, it returns an empty array:
@@ -138,12 +181,15 @@ GET /api/v1/routes/saved/ returns **200 OK** with an array of saved routes. If t
         ]
       }
     ],
+    "name": "",
+    "start_name": "COEX",
+    "end_name": "",
     "created_by": "runner1",
     "saved_at": "2026-10-07T02:00:00Z"
   }
 ]
 
-POST /api/v1/routes/saved/ accepts either a route_id or a temporary_route_id.
+POST /api/v1/routes/saved/ accepts either a route_id or a temporary_route_id, and an optional `name` (empty if missing). PATCH /api/v1/routes/saved/{route_id}/ with `{"name": "..."}` renames a saved route.
 - Saving a temporary route returns **201 Created**, including the new saved route’s route_id.
 - Saving an existing route returns **201 Created** with a success message.
 - Providing neither ID returns **400 Bad Request**.
@@ -190,19 +236,26 @@ The Python RunningRoute dataclass contains:
 | distance | Integer | Route distance in meters; must be greater than zero. |
 | briefing | String | Description/briefing of the generated route; cannot be empty. |
 | route | List of GeoJSONLineString | One or more route lines. |
+| is_shortest_path | Boolean | True when the end point can't be reached within the distance and the shortest path is returned. |
+| traffic_light_count | Integer | Traffic signal nodes the route passes. |
+| elevation_gain_m | Integer or null | Total elevation gain; null if the lookup failed. |
+| score | Float or null | Ranking score (lower is better). |
 
 #### Endpoint Reference
 
 | Endpoint | Method | Request | Response | Authentication |
 |---|---|---|---|---|
-| /api/v1/auth/register/ | POST | JSON: username, email, password | **201** with user details and token; **400** for missing fields or existing username | No |
+| /api/v1/auth/register/ | POST | JSON: username, email, password | **201** with user details and token; **400** for missing fields, invalid email, password under 8 characters, or existing username/email | No |
 | /api/v1/auth/login/ | POST | JSON: username, password | **200** with user details and token; **400** for missing fields; **401** for invalid credentials | No |
+| /api/v1/auth/google/ | POST | JSON: credential (Google ID token) | **200** with user details and token; **401** invalid token; **404** no account; **409** multiple accounts | No |
+| /api/v1/auth/logout/ | POST | No body | **200**; deletes the user's token | Yes |
 | /api/v1/users/my_profile/ | GET | No body | **200** with current user's username and email; **401** if unauthenticated | Yes |
-| /api/v1/routes/generate/ | POST | JSON: starting_point (GeoJSON Point), end_point (optional GeoJSON Point), distance (int, meters), language (ko/en) | **200** with temporary route ID, is_shortest_path, and route data; **400** for invalid input; **503** for map server timeout | Optional |
+| /api/v1/routes/generate/ | POST | JSON: starting_point (GeoJSON Point), end_point (optional GeoJSON Point), distance (int, meters), language (ko/en), starting_point_name / end_point_name (optional) | **200** with the best route and up to 3 `options`; **400** for invalid input; **503** for map server timeout | Optional |
 | /api/v1/places/search/ | GET | Query param: keyword, language | **200** with top 5 TMAP POI search results | No |
 | /api/v1/routes/saved/ | GET | No body | **200** with an array of saved routes | Yes |
-| /api/v1/routes/saved/ | POST | JSON with route_id or temporary_route_id | **201** with success message & new route_id; **400** if no ID provided; **404** if route not found | Yes |
+| /api/v1/routes/saved/ | POST | JSON with route_id or temporary_route_id, optional name | **201** with success message & new route_id; **400** if no ID provided; **404** if route not found | Yes |
 | /api/v1/routes/saved/{route_id}/ | GET | Route ID in URL; no body | **200** with saved route in data; **404** if not saved by current user | Yes |
+| /api/v1/routes/saved/{route_id}/ | PATCH | JSON: name | **200** with the new name; **400** for a blank name | Yes |
 | /api/v1/routes/saved/{route_id}/ | DELETE | Route ID in URL; no body | **200** with deletion message; **404** if not saved by current user | Yes |
 
 #### Generate-route request example
@@ -226,17 +279,21 @@ Authorization: Token your-token
 ### Key Algorithms & Component Design
 
 #### 1. Geometric Waypoint Sampling
-- Calculates radius R = D / (2π) based on target distance D.
-- Samples 2–3 waypoints using bearing angle sets (e.g., 90°, 180°, 270°).
-- Applies feedback scaling loops if returned API path length exceeds ±10% error margin.
+- Loop: 4 waypoints on a circle around the start, tried at 4 rotations. Point-to-point: a waypoint on an ellipse with the start and end as foci, tried at 6 positions. Out-and-back: a turnaround point in 8 directions.
+- Each candidate connects its waypoints with shortest street paths and rescales its size by target / actual distance until it is within ±5% (up to 4 tries).
 
-#### 2. Obstacle Parsing Pipeline
-- Elevation: Queries Open-Elevation API for coordinate lists with local SRTM fallback/caching.
-- Signals: Parses guidance text regex and cross-references OSM crossing=traffic_signals nodes.
+#### 2. Street Graph
+- `python manage.py build_street_graph` downloads the Seoul OSM extract (BBBike), applies the same walking filter OSMnx uses, keeps traffic signal nodes through simplification, and saves the graph (about 360k nodes).
+- For each request, the area around the start is cut out of this graph; outside Seoul (or without the file) the graph is downloaded from Overpass.
 
-#### 3. LLM Briefing Pipeline
-- Uses gemini-3.1-flash-lite to generate 2-3 sentence pre-run briefings in English or Korean based on route metrics.
-- Employs structured fallback templates if the LLM API is unreachable.
+#### 3. Route Features & Scoring
+- Elevation: each candidate is sampled every 50m (up to 200 points) and looked up with Open-Meteo; total gain and up to 3 main uphill sections (start km, length, gain) are computed.
+- Signals: nodes tagged `highway=traffic_signals` on the route are counted (a node passed twice counts twice).
+- Score = 1.0 × elevation gain (m) + 10 × traffic signals + 5 × distance error (%); lower is better. Candidates within 15% of the target distance are scored and the top 3 are returned. Weights are constants for now (LLM-adjusted in Iteration 3).
+
+#### 4. LLM Briefing Pipeline
+- Uses gemini-3.1-flash-lite to generate 2-3 sentence pre-run briefings in English or Korean from the measured distance, elevation gain, traffic signals, and uphill sections; the 3 options' briefings are generated in parallel.
+- Employs structured fallback templates if the LLM API is unreachable; elevation is left out when it is unknown.
 
 ---
 
@@ -247,20 +304,21 @@ Authorization: Token your-token
                   [ SplashScreen ]
                          │ (Auto Transition)
                          ▼
-┌─────────────────► [ LoginScreen ] ◄─────────────────┐
-│                        │ (On Login / Guest)         │
-│                        ▼                            │
-│              [ RouteInputScreen ]                   │
-│                        │ (On Generate Click)        │
-│                        ▼                            │
-│               [ GeneratingScreen ]                  │
-│                        │ (On API Success)           │
-│                        ▼                            │
-│              [ RouteResultScreen ]                  │
-│                        │                            │
-│                        ▼                            │
-└───────────────► [ MyPageScreen ] ───────────────────┘
-               (View Saved Routes / Delete / Logout)
+┌──────────────────► [ LoginScreen ] ◄────────► [ SignUpScreen ]
+│                        │  (Log-in / Google sign-in / Sign-up)
+│                        ▼
+│              [ RouteInputScreen ]
+│                        │ (On Generate Click)
+│                        ▼
+│               [ GeneratingScreen ]
+│                        │ (On API Success)
+│                        ▼
+│              [ RouteResultScreen ]
+│          (3 option boxes, slope-colored map)
+│                        │
+│                        ▼
+└─── (Logout / ──── [ MyPageScreen ]
+    session expired)  (Saved Routes / Rename / Swipe-to-Delete)
 ```
 ---
 
