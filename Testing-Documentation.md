@@ -10,7 +10,7 @@
 ## 1. Test Responsibility & Schedule (Iteration 2)
 
 ### Who
-The author of a feature writes its tests and submits them in the same PR. Each component has a maintainer who keeps its tests passing and up to date.
+Whoever writes a feature also writes its tests, in the same PR. Each part has one person who keeps its tests working.
 
 | Component (layer) | Files | Maintainer |
 | :--- | :--- | :--- |
@@ -26,11 +26,11 @@ The author of a feature writes its tests and submits them in the same PR. Each c
 | Android View (Compose UI) | `ui/**/*Screen.kt`, `RouteMap.kt` | Screen authors (manual testing) |
 
 ### When
-- **Before a PR is merged:** the author runs both suites below, and all tests must pass. The reviewer re-runs them for PRs that change shared code.
+- Before merging a PR, the author runs both test suites and everything has to pass. If the PR touches shared code, the reviewer runs them too.
   - Backend: `python manage.py test`
   - Android: `./gradlew :app:testDebugUnitTest`
-- **End of each iteration:** the full suites and both coverage reports are run on the latest `iteration-N-demo` commit, and the Results section below is updated.
-- **CI:** not set up yet. Running the suites on every PR with GitHub Actions is planned for Iteration 3.
+- At the end of each iteration we run all tests and both coverage reports on the latest `iteration-N-demo` commit and update the Results below.
+- We don't have CI yet. We plan to run the tests on every PR with GitHub Actions in Iteration 3.
 
 ---
 
@@ -45,22 +45,22 @@ The author of a feature writes its tests and submits them in the same PR. Each c
 | Android | JUnit 4, kotlinx-coroutines-test | `FakeApiService`, fake elevation API, OkHttp MockWebServer, `MainDispatcherRule` | JaCoCo (Android Gradle plugin) |
 
 #### Coverage goals by architecture (line coverage)
-Targets were set before the first measurement.
+We set these before measuring anything.
 
 | Layer | Target | Why |
 | :--- | :---: | :--- |
-| Backend route algorithm (`api/route_algorithm`) | 85% | Core business logic (route geometry, elevation, scoring, briefing); pure Python and easy to isolate. |
-| Backend API & services (`api/views`, `api/services`, `api/models.py`) | 80% | Request validation and error responses; some branches depend on external services. |
-| Android ViewModel | 60% | UI state logic (options, save state, rename, delete); testable on the JVM with fakes. |
-| Android Model (`data.*`) | 50% | Mostly thin Retrofit / DataStore wrappers; the interceptor and repositories carry the logic. |
-| Android View (Compose UI) | no target | Composables need instrumented UI tests; checked manually on the emulator for now. |
+| Backend route algorithm (`api/route_algorithm`) | 85% | Main logic of the app (route shape, elevation, score, briefing). Plain Python, easy to test alone. |
+| Backend API & services (`api/views`, `api/services`, `api/models.py`) | 80% | Input checks and error responses. Some branches only happen when an outside service fails. |
+| Android ViewModel | 60% | Screen state (options, save, rename, delete). Can run on the JVM with fakes. |
+| Android Model (`data.*`) | 50% | Mostly thin Retrofit / DataStore code. The real logic is in the interceptor and repositories. |
+| Android View (Compose UI) | no target | Needs instrumented UI tests. For now we check screens by hand on the emulator. |
 
 #### Scope & exclusions
 - Excluded from backend coverage: `api/tests/*`, `api/migrations/*` (`backend/.coveragerc`).
-- `api/management/commands/build_street_graph.py` is counted but has no target: it downloads a 114MB extract and is checked manually; the graph-building logic it calls (`street_graph.py`) is unit-tested.
-- Android: generated code (`R`, `BuildConfig`) is excluded by the Android Gradle plugin; Compose UI has no target (see above).
-- External dependencies are never called in tests: Overpass, Open-Meteo, Open-Elevation, Gemini, Google, and TMAP are mocked or replaced with fakes; the backend uses Django's test database.
-- Integration test `api/tests/test_route_flow.py` uses the real local Seoul street graph and is skipped when `backend/data/street_graph/seoul_walk.pkl` does not exist.
+- `api/management/commands/build_street_graph.py` is counted but has no target. It downloads a 114MB file, so we run it by hand. The code it calls (`street_graph.py`) has unit tests.
+- Android: the Gradle plugin already leaves out generated code (`R`, `BuildConfig`). Compose UI has no target.
+- Tests never call outside services. Overpass, Open-Meteo, Open-Elevation, Gemini, Google and TMAP are mocked or faked. The backend uses Django's test database.
+- `api/tests/test_route_flow.py` uses the real Seoul street graph. If `backend/data/street_graph/seoul_walk.pkl` isn't there, it is skipped.
 
 #### Reproducible commands
 Backend (Python 3.14, from `backend/`):
@@ -72,7 +72,7 @@ python manage.py build_street_graph        # needed for the 3 integration tests;
 GOOGLE_CLIENT_ID=test coverage run manage.py test
 coverage report                            # coverage html for an HTML report
 ```
-`GOOGLE_CLIENT_ID` only has to be set (any value); no other API keys are needed because all external calls are mocked.
+`GOOGLE_CLIENT_ID` just has to exist (any value works). Other API keys aren't needed because outside calls are mocked.
 
 Android (Gradle 9.5.0 wrapper, JDK 17+, from `android_app/`):
 ```bash
@@ -95,8 +95,8 @@ Android (Gradle 9.5.0 wrapper, JDK 17+, from `android_app/`):
 
 Totals: backend 85% (925/1094 statements), Android 26.5% (561/2113 lines).
 
-**Test counts**
-- Backend: 103 tests, 103 passed, 0 failed, 0 skipped (with the local street graph built; without it, the 3 tests in `test_route_flow.py` are skipped).
+Test counts
+- Backend: 103 tests, 103 passed, 0 failed, 0 skipped. This is with the Seoul graph built. Without it, the 3 tests in `test_route_flow.py` are skipped.
 - Android: 34 tests, 34 passed, 0 failed, 0 skipped.
 
 | Area | Tests | What is checked |
@@ -113,12 +113,12 @@ Totals: backend 85% (925/1094 statements), Android 26.5% (561/2113 lines).
 | Android `ServerMessageTest` | 4 | Server error → localized message mapping |
 | Android `RouteRepositoryTest`, `RouteGeometryUtilsTest`, `ExampleUnitTest` | 7 | Slope calculation and route splitting for slope colors |
 
-**Below target: Android ViewModel (54.6% vs 60%)**
-- `AuthViewModel` is at 0%: it builds its repository from the Android `Application` and DataStore, so it cannot run in a plain JVM test.
-- The elevation summary text in `RouteViewModel` is not covered yet.
-- Action for Iteration 3: pass the repository into `AuthViewModel` (or add Robolectric) and test sign-up validation and session handling; add tests for the elevation summary (SoonYoung Park).
+Android ViewModel is below target (54.6%, target 60%)
+- `AuthViewModel` is at 0%. It makes its repository from the Android `Application` and DataStore, so it can't run in a plain JVM test.
+- The elevation summary text in `RouteViewModel` has no tests yet.
+- In Iteration 3 we will pass the repository into `AuthViewModel` (or add Robolectric) and test sign-up checks and session handling. SoonYoung will add tests for the elevation summary.
 
-**Coverage reports**
+Coverage reports
 
 Backend (coverage.py):
 
