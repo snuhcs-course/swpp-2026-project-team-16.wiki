@@ -8,6 +8,7 @@
 | v0.1.2 | 2026-10-07 | Added full current JSON API | Anton |
 | v0.1.3 | 2026-10-09 | Refined screen flow/LLM spec (Gemini), added Iteration 1 Prototype Findings | SoonYoung Park |
 | v0.2.0 | 2026-10-21 | Iteration 2: architecture (local street graph, elevation, scoring), auth & route APIs, algorithms, screen flow, Iteration 2 findings | Yewon Lee |
+| v0.2.1 | 2026-10-21 | Added diagram for architectural state | Anton |
 
 ---
 
@@ -29,8 +30,38 @@ The RunTime platform follows a Client-Server architecture separating path genera
   ├── 6. Place Search (TMAP POI API)
   └── 7. Accounts (register / log-in / Google log-in / log-out)
 ```
+```mermaid
+flowchart LR
+    subgraph Frontend["Frontend"]
+        Android["Android App"]
+    end
 
+    subgraph Backend["Backend"]
+        Django["Django REST API"]
+        SQLite[("SQLite Database")]
+        Django <--> SQLite
+    end
+
+    subgraph ThirdParty["Third-Party APIs"]
+        OSM["OpenStreetMap"]
+        Overpass["Overpass API"]
+        OpenMeteo["Open-Meteo"]
+        TMAP["TMAP POI API"]
+        Gemini["Google Gemini API"]
+        Google["Google Sign-in"]
+    end
+
+    Android <-->|"REST API"| Django
+
+    Django <--> OSM
+    Django <--> Overpass
+    Django <--> OpenMeteo
+    Django <--> TMAP
+    Django <--> Gemini
+    Django <--> Google
+```
 The app also calls the Open-Elevation API to show slope details and slope colors on the result screen.
+
 
 #### Architectural Rationale
 - Client-Server Model: Offloads heavy geometric sampling, OSM data parsing, and LLM API calls from the mobile device to the server, ensuring low mobile resource usage.
