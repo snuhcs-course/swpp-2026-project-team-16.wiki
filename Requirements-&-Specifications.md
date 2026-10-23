@@ -1,46 +1,54 @@
 # Requirements & Specifications
 
 ## 1. Document Revision History
+
 | Version | Date | Key Changes | Author |
 | :--- | :--- | :--- | :--- |
 | v0.1.0 | 2026-09-29 | Initial draft for Iteration 1 | SoonYoung Park |
-| v0.1.1 | 2026-09-30 | Scope Management Changes & Functional Requirements Part | SoonYoung Park |
-| v0.1.2 | 2026-10-06 | Updated backend stack (Django), routing module (TMAP Pedestrian API), and GeoJSON standard alignment | SoonYoung Park |
-| v0.1.3 | 2026-10-09 | Updated In-Scope MVP features (Point-to-Point, POI Search, Bilingual UI) and latency specs | SoonYoung Park |
-| v0.2.0 | 2026-10-21 | Iteration 2: account management, elevation & traffic signals, route scoring with 3 options, route naming, swipe-to-delete; updated scope, user stories, and latency | Yewon Lee |
+| v0.1.1 | 2026-09-30 | Updated scope management and functional requirements | SoonYoung Park |
+| v0.1.2 | 2026-10-06 | Updated the backend stack to Django, the routing module to the TMAP Pedestrian API, and the GeoJSON standard alignment | SoonYoung Park |
+| v0.1.3 | 2026-10-09 | Updated Iteration 1 MVP scope to include point-to-point routes, POI search, and bilingual UI; revised latency specifications | SoonYoung Park |
+| v0.2.0 | 2026-10-21 | Iteration 2: added account management, elevation and traffic signal data, route scoring with up to three options, and route naming; added swipe-to-delete; updated scope, user stories, and latency specifications | Yewon Lee |
 
 ---
 
 ## 2. Project Abstract
-RunTime is an AI-driven running route generator for urban runners. Standard navigation tools often fail to create returning loop routes and prioritize main roads with frequent traffic lights, while fitness heatmaps ignore micro-conditions. RunTime solves this via a pragmatic hybrid pipeline: geometric waypoint sampling on an OpenStreetMap walking network (OSMnx) for returning loops and point-to-point routes, measuring elevation gain (Open-Meteo) and traffic signals (OpenStreetMap) for each candidate, ranking candidates with a scoring function and offering the top 3 to the user, outputting geometry in GeoJSON (RFC 7946) standard, and utilizing LLMs (Gemini) to deliver pre-run briefings based on the measured route data. TMAP is used for place (POI) search.
+
+RunTime is an AI-powered app that generates running routes for urban runners. Standard navigation apps often do not provide loop routes and tend to favor main roads with frequent traffic lights. Fitness heatmaps, meanwhile, do not account for conditions at the street level.
+
+RunTime addresses these limitations with a practical hybrid approach. It samples waypoints on a walkable OpenStreetMap network using OSMnx to generate loop and point-to-point routes. It estimates elevation gain using Open-Meteo and counts traffic signals along each route using OpenStreetMap data. A scoring function ranks the candidate routes, and the app presents up to three options. Route geometry is returned in GeoJSON (RFC 7946) format, and Gemini generates a pre-run briefing based on the route data. TMAP is used to search for places (POIs).
 
 ---
 
 ## 3. Target Customer
-- **Urban Runners:** Runners who want to maintain a consistent pace without frequent stops from traffic lights, pedestrian crossings, or steep inclines.
-- **Travelers & Neighborhood Visitors:** Runners in unfamiliar areas who need safe running routes (loops or point-to-point) starting directly from their current location.
+
+- **Urban Runners:** Runners who want to maintain a steady pace with fewer interruptions from traffic lights, pedestrian crossings, or steep inclines.
+- **Travelers & Neighborhood Visitors:** Runners in unfamiliar areas who need a safe loop or point-to-point route starting from their current location.
 
 ---
 
 ## 4. Scope Management
+
 | In-Scope (Iteration 1 MVP) | In-Scope (Iteration 2) | Next Iterations Scope | Out-of-Scope |
 | :--- | :--- | :--- | :--- |
-| • Route generation based on user input (Start point, optional End point, distance) | • Account management: sign-up, log-in, log-out, Google sign-in | • Run tracking (GPS, background recording, run summary) and run history | • Preferred path selection (e.g., parks, greenways) |
-| • TMAP POI Place Search for start/end points | • Elevation analysis and slope colors on the map | • Turn-by-turn voice guidance, off-route detection | |
-| • AI LLM (Gemini) pre-run briefing about generated route | • Traffic signal counting per route | • Route review (star rating, comment) | |
-| • Ability to save & store routes per user in app | • Route scoring and top 3 route options | • LLM preference mapping (natural language to scoring weights) | |
-| • Ability to delete saved routes | • Data-based LLM briefing (measured climb, signals, uphill positions) | • Route sharing, explore, running groups | |
-| • Bilingual UI support (Korean & English) | • Route naming / renaming, swipe-to-delete in My Page | • Offline route view | |
+| • Generate routes based on user input (start point, optional end point, and distance) | • Account management: sign-up, log-in, log-out, and Google sign-in | • Run tracking (GPS, background recording, and run summaries) and run history | • Preferred path selection (e.g., parks and greenways) |
+| • Search for start and end points using TMAP POI search | • Elevation analysis and slope colors on the map | • Turn-by-turn voice guidance and off-route detection | |
+| • Generate an AI pre-run briefing using Gemini | • Count traffic signals along each route | • Route reviews (star ratings and comments) | |
+| • Save routes to the user’s account | • Score routes and show up to three options | • Map natural-language preferences to route-scoring weights | |
+| • Delete saved routes | • Generate briefings from route data, including elevation gain, traffic signals, and uphill sections | • Route sharing, route discovery, and running groups | |
+| • Support Korean and English | • Name or rename routes; swipe to delete routes on My Page | • Offline route viewing | |
 
+---
 
 ## 5. Competitive Landscape
+
 | Feature | Standard Maps (Kakao/Naver) | Fitness Heatmaps (Garmin/NRC) | RunTime (Ours) |
 | :--- | :---: | :---: | :---: |
-| Point-A-to-Point-A Returning Loop | X | O | **O** |
-| Guaranteed Real-world Walkability | O | X | **O** |
-| Signal/Crosswalk Obstacle Avoidance | X | X | **O** |
-| Elevation Gain Profile & Caching | X | Partial | **O** |
-| LLM Personalized Pace Briefing | X | X | **O** |
+| Loop routes starting and ending at the same point | X | O | **O** |
+| Routes use walkable roads and paths | O | X | **O** |
+| Avoidance of traffic signals and crossings | X | X | **O** |
+| Elevation profile and elevation gain | X | Partial | **O** |
+| Personalized LLM pace briefing | X | X | **O** |
 
 ---
 
@@ -48,71 +56,71 @@ RunTime is an AI-driven running route generator for urban runners. Standard navi
 
 ### 1. User Stories
 
-We defined our core user stories using the Connextra format (`As a <role>, I want to <capability>, so that <benefit>`) based on our MVP scope.
+The core user stories follow the Connextra format (`As a <role>, I want to <capability>, so that <benefit>`) and reflect the MVP scope.
 
-- **User 1 (Loop & Point-to-Point Route Generation with Briefing):**
-  As a traveling runner who is unfamiliar with local routes, I want to request a loop route or point-to-point route of my target distance with an LLM briefing, so that I can complete a smooth run at a steady pace.
+- **User 1 (Route Generation and Briefing):**  
+  As a runner visiting an unfamiliar area, I want to generate a loop or point-to-point route for a target distance and receive a pre-run briefing, so that I can run smoothly at a steady pace.
 
-- **User 2 (Place Search & Language Preference):**
-  As an international or local urban runner, I want to search for starting/ending points by place name and switch the app language (Korean/English), so that I can easily plan my run regardless of language barriers.
+- **User 2 (Place Search and Language Preference):**  
+  As a local or international urban runner, I want to search for start and end points by place name and switch the app language between Korean and English, so that I can plan a run easily.
 
-- **User 3 (Route Management - Save, Rename & Delete):**
-  As a runner managing my routes, I want to save a generated route to my personal list, give it a name, and delete routes that I no longer need, so that I can easily find and run good routes again and keep my saved list clean.
+- **User 3 (Route Management: Save, Rename, and Delete):**  
+  As a runner managing my routes, I want to save generated routes, give them names, and delete routes I no longer need, so that I can find routes I want to run again and keep my saved list organized.
 
-- **User 4 (Account Management):**
-  As a runner, I want to sign up, log in (with a password or my Google account), and log out, so that my saved routes stay in my own account.
+- **User 4 (Account Management):**  
+  As a runner, I want to sign up, log in with a password or Google account, and log out, so that my saved routes are linked to my account.
 
-- **User 5 (Choosing Among Route Options):**
-  As a runner who wants a smooth run, I want to compare a few route options by distance, elevation gain, and number of traffic lights, so that I can pick the route that fits me.
-
+- **User 5 (Choosing Among Route Options):**  
+  As a runner who wants a smooth run, I want to compare route options by distance, elevation gain, and number of traffic signals, so that I can choose the route that suits me.
 
 ---
 
 ### 2. User Acceptance Criteria
 
-- **Acceptance 1 (for User 1 - Route Generation & Briefing):**
-  * **Given** the user sets a starting location (and optional end location) and inputs a target distance (in km),
-  * **When** the user taps the "Generate" button,
-  * **Then** the app displays a route matching the parameters within a ±10% distance margin, along with an LLM-generated pre-run briefing.
-  * **And** if distance parameters trigger fallback shortest path logic, a clear notice (`is_shortest_path`) is provided to the user.
+- **Acceptance 1 (for User 1 - Route Generation and Briefing):**
+  * **Given** the user enters a starting location, an optional ending location, and a target distance in kilometers,
+  * **When** the user taps the “Generate” button,
+  * **Then** the app displays a route within ±10% of the requested distance, along with an LLM-generated pre-run briefing.
+  * **And** if the requested distance requires the app to fall back to the shortest-path logic, the app displays a clear notice using `is_shortest_path`.
 
-- **Acceptance 2 (for User 2 - Place Search & Bilingual UI):**
-  * **Given** the user types a location keyword in the search bar,
+- **Acceptance 2 (for User 2 - Place Search and Bilingual UI):**
+  * **Given** the user enters a location keyword in the search bar,
   * **When** the search request is sent,
-  * **Then** top TMAP POI search results are returned and displayed.
-  * **And** when the language toggle button is tapped, the entire UI and briefings switch between Korean and English.
+  * **Then** the app displays the top TMAP POI search results.
+  * **And** when the user taps the language toggle, the app switches the UI and briefing language between Korean and English.
 
-- **Acceptance 3 (for User 3 - Route Save & Delete Management):**
+- **Acceptance 3 (for User 3 - Route Management):**
   * **Given** the user is viewing a generated route,
-  * **When** the user taps the "Save" button,
-  * **Then** the route is stored in their saved route list on My Page.
-  * **Given** the user is viewing their list of saved routes in My Page,
-  * **When** the user selects a route and taps "Delete", or swipes the route left and taps "Delete" (or swipes it far),
+  * **When** the user taps “Save,”
+  * **Then** the route is added to their saved routes on My Page.
+  * **Given** the user is viewing their saved routes on My Page,
+  * **When** they select a route and tap “Delete,” or swipe the route left and tap “Delete” (or swipe it far enough to delete),
   * **Then** the route is removed from the saved list.
-  * **Given** a saved route without a name,
-  * **When** the user opens it and renames it,
-  * **Then** the new name is shown in My Page; without a name, "start -> end [distance]" is shown.
+  * **Given** a saved route has no name,
+  * **When** the user opens it and enters a name,
+  * **Then** the new name appears on My Page. If the route has no name, the app displays “start → end [distance].”
 
 - **Acceptance 4 (for User 4 - Account Management):**
-  * **Given** a new user enters a username, a valid email, and a password of 8+ characters (entered twice),
-  * **When** the user taps "Sign up",
-  * **Then** an account is created and the user is logged in; a duplicate username or email shows an error.
-  * **And** "Continue with Google" logs in an existing user with the same email, or opens sign-up with the email filled in.
-  * **And** "Log out" (with confirmation) clears the session; if the session expires, the app returns to log-in.
+  * **Given** a new user enters a username, a valid email address, and a password of at least eight characters twice,
+  * **When** the user taps “Sign up,”
+  * **Then** an account is created and the user is logged in. If the username or email is already in use, the app displays an error.
+  * **And** “Continue with Google” logs in an existing user with the same email address or opens the sign-up page with that email address filled in.
+  * **And** tapping “Log out” and confirming clears the session. If the session expires, the app returns the user to the log-in page.
 
 - **Acceptance 5 (for User 5 - Route Options):**
   * **Given** the user generates a route,
   * **When** the result screen opens,
-  * **Then** up to 3 route options are shown as boxes (distance, elevation gain, traffic lights), the best-scored one marked "Recommended".
-  * **And** tapping a box switches the map (with slope colors), elevation information, and briefing to that route, and "Save" saves that route.
+  * **Then** the app shows up to three route options, each with its distance, elevation gain, and number of traffic signals. The highest-scoring option is marked “Recommended.”
+  * **And** tapping an option updates the map, slope colors, elevation information, and briefing to match that route. Tapping “Save” saves the selected route.
 
 ---
 
 ## 7. Non-functional Requirements
-- **Response Latency:** Generating route options with LLM briefings should typically complete within 10 seconds (measured 6-10s in Seoul with the local street graph). Outside Seoul, map data comes from public map servers; a maximum server timeout of 35 seconds is enforced with an appropriate fallback notice (HTTP 503).
-- **Accuracy:** Generated loop routes must stay within a ±10% margin of error relative to the user-requested distance.
-- **Reliability:** Routes use only OpenStreetMap ways that pass the OSMnx walking filter. Route generation in Seoul does not depend on public map servers (local street graph). If elevation lookup fails, routes are still returned without elevation.
-- **Security:** Passwords are never stored on the device; the session token is stored locally and revoked on log-out. Debug logs do not include authentication request bodies or tokens.
+
+- **Response Latency:** Generating route options and LLM briefings should typically take no more than 10 seconds. In Seoul, generation takes 6–10 seconds using the local street network. Outside Seoul, the app retrieves map data from public map servers and enforces a maximum server timeout of 35 seconds. If the request times out, the app returns an appropriate fallback notice with HTTP 503.
+- **Accuracy:** Generated loop routes must be within ±10% of the requested distance.
+- **Reliability:** Routes must use only OpenStreetMap ways that pass the OSMnx walking filter. Route generation in Seoul must not depend on public map servers. If elevation lookup fails, the app must still return the route.
+- **Security:** Passwords must never be stored on the device. Session tokens must be stored locally and revoked on log-out. Debug logs must not include authentication request bodies or tokens.
 
 ---
 
@@ -120,8 +128,7 @@ We defined our core user stories using the Connextra format (`As a <role>, I wan
 
 <img width="3024" height="3024" alt="IMG_4031" src="https://github.com/user-attachments/assets/1846972d-48cf-43e9-b044-907beccdaeb1" />
 
-
-- **Home Input Page:** Location input/POI search, optional end point, distance slider/input, language toggle button.
-- **Log-in / Sign-up Pages:** Username and password fields (with show/hide), sign-up validation messages, "Continue with Google", language toggle.
-- **Route Result Page:** Up to 3 route option boxes (distance, elevation gain, traffic lights), map with slope-colored route, distance summary, shortest path notice, elevation information, and LLM pre-run briefing box.
-- **My Page:** List of saved user routes (name or "start -> end [distance]"), swipe left to delete, detail view with rename and delete, account menu with log-out.
+- **Home Input Page:** Location input and POI search, optional end point, distance slider or input field, and language toggle.
+- **Log-in / Sign-up Pages:** Username and password fields with show/hide controls, sign-up validation messages, “Continue with Google” button, and language toggle.
+- **Route Result Page:** Up to three route option boxes showing distance, elevation gain, and number of traffic signals; a map with slope-colored routes; distance summary; shortest-path notice; elevation information; and LLM pre-run briefing.
+- **My Page:** List of saved routes, showing each route’s name or “start → end [distance]”; swipe-to-delete; route detail view with rename and delete options; and account menu with log-out.
