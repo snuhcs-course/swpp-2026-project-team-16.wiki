@@ -4,6 +4,7 @@
 | Version | Date | Key Changes | Author |
 | :--- | :--- | :--- | :--- |
 | v0.1.0 | 2026-10-21 | Iteration 2: Test Responsibility & Schedule, Unit & Integration Testing (plan and first results) | Yewon Lee |
+| v0.1.1 | 2026-10-23 | Results on `iteration-2-demo` after PRs #21-#24, ground truth status, added scope notes for new files | Yewon Lee |
 
 ---
 
@@ -20,6 +21,7 @@ Whoever writes a feature also writes its tests, in the same PR. Each part has on
 | Backend: accounts API | `api/views/auth.py` | Anton (log-in, Google, log-out), Yewon Lee (sign-up validation) |
 | Backend: saved routes API | `api/views/routes.py`, `api/models.py` | Anton |
 | Backend: place search | `api/services/tmap.py`, `place_translation.py`, `api/views/places.py` | Yewon Lee |
+| Backend: ground truth evaluation | `api/evaluation/ground_truth.py`, `ground_truth` command | Yewon Lee |
 | Android Model (data layer) | `data/remote`, `data/repository`, `data/auth` | Yewon Lee; elevation in `RouteRepository`: SoonYoung Park |
 | Android ViewModel | `AuthViewModel`, `MyPageViewModel`, route options in `RouteViewModel` | Yewon Lee |
 | Android ViewModel (elevation) | elevation and slope parts of `RouteViewModel` | SoonYoung Park |
@@ -61,6 +63,7 @@ We set these before measuring anything.
 - Android: the Gradle plugin already leaves out generated code (`R`, `BuildConfig`). Compose UI has no target.
 - Tests never call outside services. Overpass, Open-Meteo, Open-Elevation, Gemini, Google and TMAP are mocked or faked. The backend uses Django's test database.
 - `api/tests/test_route_flow.py` uses the real Seoul street graph. If `backend/data/street_graph/seoul_walk.pkl` isn't there, it is skipped.
+- Added 2026-10-23: `api/evaluation/ground_truth.py` (PR #22) and the `ground_truth` command are counted but have no target. They are tools for checking data accuracy, not app code. The command only prints results, and its logic in `ground_truth.py` has tests.
 
 #### Reproducible commands
 Backend (Python 3.14, from `backend/`):
@@ -83,30 +86,35 @@ Android (Gradle 9.5.0 wrapper, JDK 17+, from `android_app/`):
 
 ### Results
 
-#### Iteration 2: 2026-10-21, commit `496a542` (branch `iteration-2/test/app-unit-tests`, PR #21)
+#### Iteration 2: 2026-10-23, commit `4bf7655` (`iteration-2-demo`, after PRs #21-#24)
 
 | Component | Frameworks | Target | Actual | Date | Command / Report |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| Backend route algorithm | Django test runner, mock, coverage.py | 85% | **88.0%** (574/652) ✅ | 10/21 | `coverage run manage.py test` |
-| Backend API & services | Django test runner, mock, coverage.py | 80% | **87.4%** (347/397) ✅ | 10/21 | `coverage run manage.py test` |
-| Android Model | JUnit, MockWebServer, JaCoCo | 50% | **69.5%** (191/275) ✅ | 10/21 | `./gradlew :app:createDebugUnitTestCoverageReport` |
-| Android ViewModel | JUnit, coroutines-test, JaCoCo | 60% | **54.6%** (288/527) ❌ | 10/21 | `./gradlew :app:createDebugUnitTestCoverageReport` |
-| Android View | — | — | 6.3% (82/1311) | 10/21 | same |
+| Backend route algorithm | Django test runner, mock, coverage.py | 85% | **88.0%** (574/652) ✅ | 10/23 | `coverage run manage.py test` |
+| Backend API & services | Django test runner, mock, coverage.py | 80% | **95.5%** (379/397) ✅ | 10/23 | `coverage run manage.py test` |
+| Android Model | JUnit, MockWebServer, JaCoCo | 50% | **69.5%** (191/275) ✅ | 10/23 | `./gradlew :app:createDebugUnitTestCoverageReport` |
+| Android ViewModel | JUnit, coroutines-test, JaCoCo | 60% | **54.6%** (288/527) ❌ | 10/23 | `./gradlew :app:createDebugUnitTestCoverageReport` |
+| Android View | — | — | 6.3% (82/1311) | 10/23 | same |
 
-Totals: backend 85% (925/1094 statements), Android 26.5% (561/2113 lines).
+Totals: backend 84% (1014/1208 statements, including the tools without a target), Android 26.5% (561/2113 lines).
+
+Earlier run (2026-10-21, commit `496a542`, PR #21 branch): backend route algorithm 88.0%, API & services 87.4%, Android unchanged. API & services went up after Anton's auth and saved-route tests (PRs #23, #24): `views/routes.py` 78% → 100%, `views/auth.py` 78% → 96%.
 
 Test counts
-- Backend: 103 tests, 103 passed, 0 failed, 0 skipped. This is with the Seoul graph built. Without it, the 3 tests in `test_route_flow.py` are skipped.
+- Backend: 136 tests, 136 passed, 0 failed, 0 skipped. This is with the Seoul graph built. Without it, the 3 tests in `test_route_flow.py` are skipped.
 - Android: 34 tests, 34 passed, 0 failed, 0 skipped.
 
 | Area | Tests | What is checked |
 | :--- | :---: | :--- |
 | Backend `test_algorithm.py` | 11 | Loop / point-to-point / shortest-path fallback, 3 distinct options ranked by score, measured climb and signals in the briefing, routes without elevation, traffic signal counting |
 | Backend `test_generate_route.py` | 15 | Route API validation, languages, end point, options with their own temporary route IDs, map server errors (503) |
+| Backend `test_routes.py` | 17 | Saved routes list, save (existing and temporary), duplicate save, rename, ownership, not found, delete keeps the route (PR #24) |
+| Backend `test_auth.py` | 16 | Sign-up checks and duplicate email, log-in, Google log-in, log-out, profile (PRs #15, #23) |
 | Backend `test_elevation.py` | 12 | 50m sampling, total climb, uphill sections, batching, lookup errors, score formula |
+| Backend `test_ground_truth.py` | 8 | Signal counting on a fixed route, pass/fail tolerance, pass rate and error, route files (PR #22) |
 | Backend `test_street_graph.py` | 7 | Walking filter, building from an OSM file, traffic signals, cutting out an area, Overpass fallback |
 | Backend `test_route_flow.py` (integration) | 3 | Start point → loop → elevation / signals → scoring → briefing → save → saved list on the real Seoul graph; point-to-point; no elevation |
-| Backend auth / routes / places / LLM / briefing / crossings | 55 | `test_auth` 8, `test_route_names` 5, `test_places` 11, `test_place_translation` 8, `test_llm` 7, `test_briefing` 10, `test_crossings` 6 |
+| Backend places / translation / LLM / briefing / crossings / route names | 47 | `test_places` 11, `test_place_translation` 8, `test_llm` 7, `test_briefing` 10, `test_crossings` 6, `test_route_names` 5 |
 | Android `RouteViewModelOptionsTest` | 10 | Input validation, options, switching, save state per option, retry, reset |
 | Android `MyPageViewModelTest` | 7 | Rename, swipe-to-delete with rollback on failure, reset |
 | Android `AuthInterceptorTest` | 6 | Token header, expired-session detection |
@@ -117,6 +125,11 @@ Android ViewModel is below target (54.6%, target 60%)
 - `AuthViewModel` is at 0%. It makes its repository from the Android `Application` and DataStore, so it can't run in a plain JVM test.
 - The elevation summary text in `RouteViewModel` has no tests yet.
 - In Iteration 3 we will pass the repository into `AuthViewModel` (or add Robolectric) and test sign-up checks and session handling. SoonYoung will add tests for the elevation summary.
+
+Ground truth (data accuracy, PR #22)
+- 8 fixed routes in Seoul are in `backend/api/evaluation/ground_truth/`. People check the real number of traffic lights (road view) and the elevation gain (another route service) and fill in `cases.json`. `python manage.py ground_truth evaluate` compares them with the system values.
+- Thresholds were written down on 2026-10-21, before any truth was collected: traffic lights within ±2, elevation gain within 10m or 30%, and at least 75% of the cases passing for each.
+- Status on 2026-10-23: 0 of 8 cases have truth values yet. Without truth, the system values already show two things to check: downtown routes (City Hall, Gangnam, Hongdae) get 0 traffic lights, and flat routes (Yeouido, Banpo) get 25-35m of climbing.
 
 Coverage reports
 

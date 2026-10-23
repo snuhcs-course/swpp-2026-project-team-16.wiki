@@ -1,16 +1,17 @@
-# AI Collaboration Report – Iteration 2 (2026-10-10 ~ 2026-10-21)
+# AI Collaboration Report – Iteration 2 (2026-10-10 ~ 2026-10-23)
 
 Written by: Yewon Lee | Contributors: Yewon Lee, SoonYoung Park, Anton
 Tools used: Claude Code (Yewon), ChatGPT 6 Luna (SoonYoung, Anton)
 
-We looked at Yewon's Claude Code session and the AI notes in PRs #11, #12 and #19. PRs #8 and #9 don't have AI notes yet, so SoonYoung and Anton will add them. More prompts are on [Iteration 2 – Prompt Log](Iteration-2-–-Prompt-Log).
+We looked at Yewon's Claude Code session and the AI notes in PRs #11, #12, #19, #23 and #24. PRs #8 and #9 don't have AI notes yet, so SoonYoung and Anton will add them. More prompts are on [Iteration 2 – Prompt Log](Iteration-2-–-Prompt-Log).
 
 ## 1. Where AI Was Used
 - Account UI and app-server integration (`ui/auth/*`, `AuthViewModel.kt`, `ApiClient.kt`, PR #10, #15): Claude Code
 - Scoring, elevation lookup, briefing with real numbers, route option boxes (`elevation.py`, `scoring.py`, `RouteResultScreen.kt`, PR #16): Claude Code
-- Local Seoul street graph (`street_graph.py`, PR #17), route naming (#14), swipe to delete (#18), unit tests and coverage setup (#21): Claude Code
+- Local Seoul street graph (`street_graph.py`, PR #17), route naming (#14), swipe to delete (#18), unit tests and coverage setup (#21), ground truth routes and evaluation command (#22): Claude Code
 - Saved route name API and a code review of it (`views/routes.py`, PR #11): ChatGPT
 - Traffic light counting (#12) and slope colors on the map (`RouteMap.kt`, #19): ChatGPT
+- Planning and drafting auth and saved route API tests (`test_auth.py`, `test_routes.py`, PR #23, #24): ChatGPT
 - We decided these ourselves: the score formula and weights, showing 3 options as boxes, the default route title, and the slope colors.
 
 ## 2. Prompt History
@@ -22,12 +23,12 @@ Korean prompts are copied as typed, with a translation in brackets.
 
 ## 3. What AI Did Well
 - A backend test failed after #11 made `name` required. That's how we found out saving routes from the app was broken. Fixed in #14.
-- It reproduced the OSMnx request and showed that the public Overpass server was full, not blocking us. After #17, loading the map for a route in Seoul takes about 0.1~2s. Before, it took 35~64s or failed.
+- It reproduced the OSMnx request and showed the public Overpass server was full. After #17, loading the map in Seoul takes 0.1~2s instead of 35~64s or failing.
 - ChatGPT found duplicate save and route ID validation problems in Anton's views (#11).
-- Tests went from 64 to 103 on the backend and from 1 to 34 on Android. We didn't measure time saved.
+- Tests went from 64 to 136 on the backend and from 1 to 34 on Android. Anton's tests (#23, #24) took `views/routes.py` from 78% to 100% coverage. We didn't measure time saved.
 
 ## 4. Hallucinations / Errors
-- Claude Code said "build passed" after fixing the #10 merge conflict. The build never ran because `gradlew` wasn't executable. The demo branch actually didn't compile (a brace went missing in #8). We found it while fixing #12 and fixed it in #13. The demo branch was broken for about a day.
+- Claude Code said "build passed" after fixing the #10 merge conflict, but the build never ran (`gradlew` wasn't executable). The demo branch didn't compile because of a brace missing since #8. We found it while fixing #12 and fixed it in #13.
 - Claude Code first said Overpass was "refusing" new areas because it got a 406. The 406 came from curl's default user agent. Running the real OSMnx request showed the server was just full.
 - Claude Code blamed another process when the emulator switched apps. It was its own script pressing Back.
 - ChatGPT suggested changing the Overpass URL. It didn't fix the route error (#12).
@@ -35,12 +36,12 @@ Korean prompts are copied as typed, with a translation in brackets.
 ## 5. Prompt Revisions
 - Before (#10): "커밋해줘" [commit it], right after Claude said the change worked.
 - After (#17): "route 이제 잘 만들어져? 확인했어? 확인하면 커밋해" [do routes work now? did you check? commit after you check]
-- After the "build passed" mistake, Yewon stopped taking Claude's word for it. With the new prompt it had to generate a route in the app and show the result before committing.
+- After the "build passed" mistake, Claude had to generate a route in the app and show the result before committing.
 - SoonYoung changed "how many traffic-light crossings" to "the number of traffic lights I actually encounter while running" (#12), so the count follows the route and not the directions text.
 
 ## 6. Manual Fixes and Why
 - SoonYoung fixed a Python syntax error and took out a temporary log line by hand (#12). It was faster than asking again after reading the server error.
-- Anton checked ChatGPT's code against our models and changed it before committing (#11).
+- Anton checked ChatGPT's code against our models and changed it before committing (#11), and adjusted the suggested route tests to fit our models before running them (#24).
 - SoonYoung made the backend timeout longer only on their own machine for testing and didn't commit it (#19).
 - Yewon didn't edit code by hand this time. When something was wrong, Yewon asked again, and read every commit message before committing.
 

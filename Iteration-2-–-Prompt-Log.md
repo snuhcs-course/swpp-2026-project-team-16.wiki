@@ -50,3 +50,12 @@ Selected prompts for [AI Collaboration Report – Iteration 2](AI-Collaboration-
 **PR #11 – saved route name API**
 - "I added name field to M2M UserSavedRoute model. Make me crud operation views so user can save route by name and change it."
 - "Check my current code for bugs and tell me the way to fix them"
+
+**PR #23 – auth API tests**
+- "How do I run these Django tests?"
+- "What should I test for these Django authentication functions?"
+
+**PR #24 – saved route API tests**
+- "What behaviors should I test for these saved route views?"
+- "How can I test authenticated Django REST Framework views and their responses?"
+- "How should I test saving a temporary route, renaming a saved route, and deleting it?"
