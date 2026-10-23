@@ -1,10 +1,12 @@
 # AI Collaboration Report – Iteration 2 (2026-10-10 ~ 2026-10-23)
 
 Written by: Yewon Lee
+
 Contributors: Yewon Lee, SoonYoung Park, Anton
+
 Tools used: Claude Code (Yewon), ChatGPT 6 Luna (SoonYoung, Anton)
 
-We looked at Yewon's Claude Code session and the AI notes in PRs #11, #12, #19, #23 and #24. PRs #8 and #9 don't have AI notes yet, so SoonYoung and Anton will add them. More prompts are on [Iteration 2 – Prompt Log](Iteration-2-–-Prompt-Log).
+More prompts are on [Iteration 2 – Prompt Log](Iteration-2-–-Prompt-Log).
 
 ## 1. Where AI Was Used
 - Account UI and app-server integration (`ui/auth/*`, `AuthViewModel.kt`, `ApiClient.kt`, PR #10, #15): Claude Code
