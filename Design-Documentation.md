@@ -9,6 +9,7 @@
 | v0.1.3 | 2026-10-09 | Refined screen flow/LLM spec (Gemini), added Iteration 1 Prototype Findings | SoonYoung Park |
 | v0.2.0 | 2026-10-21 | Iteration 2: architecture (local street graph, elevation, scoring), auth & route APIs, algorithms, screen flow, Iteration 2 findings | Yewon Lee |
 | v0.2.1 | 2026-10-21 | Added diagram for architectural state | Anton |
+| v0.2.2 | 2026-10-23 | Slope color rules (PR #19), ground truth findings on traffic signals and elevation (PR #22) | Yewon Lee |
 
 ---
 
@@ -103,6 +104,10 @@ The app also calls the Open-Elevation API to show slope details and slope colors
 - Overpass Dependency: The public Overpass server returned "at capacity" errors, blocking end-to-end testing for new areas. We moved to a local Seoul graph built with `python manage.py build_street_graph`.
 - Route Name Optional: Requiring a name when saving (PR #11) broke saving from the app; the name became optional with a default display title (PR #14).
 - Elevation on the Server: Scoring and briefings need elevation before the response is sent, so the backend now measures elevation itself (Open-Meteo). The app still uses Open-Elevation for slope details, so the numbers can differ slightly.
+- Ground Truth Setup (PR #22): 8 fixed routes in Seoul with a command that compares system values with values checked by hand. Before any truth was collected, the system values already showed two problems:
+  - Traffic signals look undercounted. Downtown routes (City Hall, Gangnam, Hongdae) get 0. The counter only uses nodes tagged `highway=traffic_signals` (4,927 in the Seoul extract), but signalized crosswalks are tagged `crossing=traffic_signals` (7,062), and that tag is dropped when the graph is built. Several signal nodes at one intersection can also be counted separately.
+  - Flat routes (Yeouido Park, Banpo Hangang Park) get 25-35m of climbing, which is likely noise from the elevation data.
+  - We will fix the signal counting after the ground truth values are collected, so the change can be measured.
 
 #### 3. Planned Features for Next Iteration
 - Run tracking (GPS, background recording, run summary) and run history.
@@ -325,6 +330,11 @@ Authorization: Token your-token
 #### 4. LLM Briefing Pipeline
 - Uses gemini-3.1-flash-lite to generate 2-3 sentence pre-run briefings in English or Korean from the measured distance, elevation gain, traffic signals, and uphill sections; the 3 options' briefings are generated in parallel.
 - Employs structured fallback templates if the LLM API is unreachable; elevation is left out when it is unknown.
+
+#### 5. Slope Colors (App, PR #19)
+- The app fetches elevation along the route (Open-Elevation), splits the route into segments, and calculates the slope of each segment from the real distance between points.
+- Each segment is drawn in a color by its slope: 5% or more = red (steep uphill), 2.5% to 5% = yellow (moderate uphill), -2.5% to 2.5% = green (nearly flat), below -2.5% = blue (downhill).
+- If elevation is not available, the route keeps its normal color.
 
 ---
 
