@@ -44,7 +44,7 @@ Korean prompts are copied as typed, with a translation in brackets.
 - SoonYoung fixed a Python syntax error and took out a temporary log line by hand (#12). It was faster than asking again after reading the server error.
 - Anton checked ChatGPT's code against our models and changed it before committing (#11), and adjusted the suggested route tests to fit our models before running them (#24).
 - SoonYoung made the backend timeout longer only on their own machine for testing and didn't commit it (#19).
-- Yewon didn't edit code by hand this time. When something was wrong, Yewon asked again, and read every commit message before committing.
+- When something was wrong, Yewon asked again, and read every commit message before committing.
 
 ## 7. Takeaway for Iteration 3
 - Write AI notes when opening a PR, not later. Don't accept "it works" without seeing the output.
