@@ -1,8 +1,6 @@
 # AI Collaboration Report – Iteration 2 (2026-10-10 ~ 2026-10-23)
 
-Written by: Yewon Lee
-
-Contributors: Yewon Lee, SoonYoung Park, Anton
+Written by: Yewon Lee | Contributors: Yewon Lee, SoonYoung Park, Anton
 
 Tools used: Claude Code (Yewon), ChatGPT 6 Luna (SoonYoung, Anton)
 
