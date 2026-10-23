@@ -6,6 +6,6 @@
 - [Daily Standup Meeting Log](Daily-Standup-Meeting-Log)
 
 **AI Collaboration Reports**
-- [Iteration 1](AI-Collaboration-report-:-Iteration-1)
+- [Iteration 1](https://github.com/snuhcs-course/swpp-2026-project-team-16/wiki/AI-Collaboration-report-:-Iteration-1)
 - [Iteration 2](AI-Collaboration-Report-–-Iteration-2)
   - [Iteration 2 – Prompt Log](Iteration-2-–-Prompt-Log)
