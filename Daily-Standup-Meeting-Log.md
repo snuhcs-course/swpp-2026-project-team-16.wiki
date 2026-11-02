@@ -126,7 +126,7 @@
   * Agreed to change the initial application launch screen from the login screen directly to the "Generate Route" screen to streamline user onboarding. (Login will now only be required when attempting to save a route.)
 
 * **Immediate Tasks (Target: By 10/30):**
-  * **Yewon:** Change initial app screen from login to "Generate Route" screen (reflecting Heuristic Evaluation feedback).
+  * **Yewon:** Change initial app screen from login to "Generate Route" screen.
   * **Anton:** Establish GitHub CI pipeline for automated testing.
   * **Soonyoung:** Fix bugs and logic issues in elevation and traffic signal counting.
 
