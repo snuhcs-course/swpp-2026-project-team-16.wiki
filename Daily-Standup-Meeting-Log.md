@@ -114,3 +114,28 @@
   * **Soonyoung:** Connect the data to the map UI (slope colors).
   * **Yewon (PM):** Integration test, midterm presentation.
   * **Everyone:** Unit tests for their own parts and ground truth collection.
+
+
+
+## Log #6 : 2026-10-27 (Iteration 3 Kickoff)
+- **Date:** 2026-10-27
+- **Attendees:** Anton(PM), Soonyoung Park, Yewon Lee
+- **Goal:** Define Iteration 3 kickoff tasks, immediate action items before the next sync, and initial feature scope
+
+* **Key Decisions & Progress Check:**
+  * Agreed to change the initial application launch screen from the login screen directly to the "Generate Route" screen to streamline user onboarding. (Login will now only be required when attempting to save a route.)
+
+* **Immediate Tasks (Target: By 10/30):**
+  * **Yewon:** Change initial app screen from login to "Generate Route" screen (reflecting Heuristic Evaluation feedback).
+  * **Anton:** Establish GitHub CI pipeline for automated testing.
+  * **Soonyoung:** Fix bugs and logic issues in elevation and traffic signal counting.
+
+* **Iteration 3 Planned Feature Scope (To be detailed in next meeting):**
+  * Run tracking (GPS, background recording, run summary)
+  * Offline route viewing
+  * Turn-by-turn voice guidance
+  * Route review system (star rating & comments)
+  * LLM preference mapping (translating natural language into scoring weights)
+  * Run history
+
+* Next Sync: 2026-10-31 21:00
