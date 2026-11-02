@@ -146,7 +146,7 @@
 - **Attendees:** Soonyoung Park, Yewon Lee
 - **Goal:** Assign specific Iteration 3 features to team members ahead of the 11/02 class check-in
 
-* **Task Allocation (Target: Before 11/02 Class):**
+* **Task Allocation (Before 11/02 Class):**
   - **Soonyoung:**
     * Run tracking (GPS, background recording, run summary)
     * Turn-by-turn voice guidance
