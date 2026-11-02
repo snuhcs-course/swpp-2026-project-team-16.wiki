@@ -139,3 +139,25 @@
   * Run history
 
 * Next Sync: 2026-10-31 21:00
+
+
+## Log #7 : 2026-10-31 (Iteration 3 Progress Sync & Task Allocation)
+- **Date:** 2026-10-31
+- **Attendees:** Soonyoung Park, Yewon Lee
+- **Goal:** Assign specific Iteration 3 features to team members ahead of the 11/02 class check-in
+
+* **Task Allocation (Target: Before 11/02 Class):**
+- **Soonyoung:**
+  * Run tracking (GPS, background recording, run summary)
+  * Turn-by-turn voice guidance
+
+- **Yewon:**
+  * Route review system (star rating & comments; to be connected to completed runs upon tracking integration)
+  * LLM preference mapping (translating natural language into scoring weights)
+  * Run history view
+  * Route sharing and explore (enabling navigation on shared routes)
+  * Running group features
+
+* **Key Reminders & Next Steps:**
+  * Upcoming Heuristic Evaluation scheduled for Wednesday (11/04).
+  * A follow-up meeting will be held after the 11/02 class to review progress and plan subsequent tasks.
