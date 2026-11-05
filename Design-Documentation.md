@@ -11,6 +11,7 @@
 | v0.2.0 | 2026-10-21 | Iteration 2: added the local street graph, elevation analysis, route scoring, authentication and route APIs, algorithms, screen flow, and Iteration 2 findings | Yewon Lee |
 | v0.2.1 | 2026-10-21 | Added a diagram showing the system architecture | Anton |
 | v0.2.2 | 2026-10-23 | Added slope color rules (PR #19) and ground-truth findings for traffic signals and elevation (PR #22) | Yewon Lee |
+| v0.3.0 | 2026-11-06 | Iteration 3: aligned the design document with implemented social/community features, run tracking, new API routes, and AI-assisted in-app insights | Anton |
 
 ---
 
@@ -18,20 +19,22 @@
 
 ### System Architecture
 
-RunTime uses a client-server architecture. The backend handles route generation, map data processing, and AI-generated briefings.
+RunTime uses a client-server architecture. The backend handles route generation, map data processing, AI-generated briefings, user account data, community features, and run-tracking records.
 
 ```text
 [ Android App ]  (Jetpack Compose, NAVER Map, Credential Manager for Google sign-in)
       │ (HTTP / REST API, token authentication)
       ▼
 [ Django Backend ]
-  ├── 1. Street Graph (local Seoul OSM walking graph; Overpass API fallback outside Seoul)
+  ├── 1. Street Graph (Seoul OSM walking graph; Overpass API fallback outside Seoul)
   ├── 2. Waypoint Sampler & Router (OSMnx / NetworkX shortest paths)
-  ├── 3. Route Features (Open-Meteo elevation, OSM traffic signal nodes)
+  ├── 3. Route Features (Open-Meteo elevation, traffic signal counts, slope analysis)
   ├── 4. Scoring (rank candidates and return up to 3 options)
-  ├── 5. LLM Briefing (Google Gemini 3.1 Flash Lite API)
-  ├── 6. Place Search (TMAP POI API)
-  └── 7. Accounts (registration, log-in, Google sign-in, and log-out)
+  ├── 5. LLM Briefing (Google Gemini API)
+  ├── 6. Place Search (TMAP POI API and place translation services)
+  ├── 7. Accounts (registration, login, Google sign-in, logout, profile management)
+  ├── 8. Community & Social (shared routes, reviews, runs, groups, and board posts)
+  └── 9. Run Tracking (GPS and motion metrics, route summaries, group rankings)
 ```
 
 ```mermaid
@@ -65,15 +68,16 @@ flowchart LR
     Django <--> Google
 ```
 
-The app also uses the Open-Elevation API to display route slopes and slope colors on the result screen.
+The app also uses Open-Elevation and Android location sensors to display route slopes, track runs, and synchronize run summaries with the user profile and social screens.
 
 #### Architectural Rationale
 
-- **Client-server architecture:** The backend handles geometric sampling, OSM data processing, and LLM API calls. This keeps the app’s resource usage low.
-- **REST API:** A request-response model fits the workflow: the user submits route parameters, and the server returns up to three route options.
-- **Django backend:** Django was selected over lighter frameworks because its built-in ORM supports user and route data management, and its views provide a structured way to build the REST API.
-- **TMAP POI integration:** TMAP provides place search suited to Korean locations. Routes are generated on the OpenStreetMap walking network rather than through the TMAP Pedestrian API. This lets the system control waypoint placement and measure traffic signals and elevation on the same network.
-- **Local street graph:** During Iteration 2, the public Overpass API was often at capacity, causing route generation to fail in areas without cached data. The Seoul walking graph is now built from a BBBike OSM extract and stored on the server.
+- **Client-server architecture:** The backend handles geometric sampling, OSM data processing, AI calls, social data persistence, and run metrics. This keeps the mobile app focused on map interaction and UX.
+- **REST API:** A request-response model fits the workflow: user input is sent to the server, which returns route options, saved route lists, community data, and run summaries.
+- **Django backend:** Django provides the ORM, token authentication, model interoperability, and view structure needed for users, routes, groups, board posts, and community activity.
+- **TMAP POI integration:** TMAP provides place search suited to Korean locations. Route generation still runs on the OpenStreetMap walking network so the app can control waypoint placement and measure traffic signals and elevation on the same graph.
+- **Local street graph:** The Seoul walking graph is now maintained on the server and built via `python manage.py build_street_graph`, reducing dependency on volatile public map services and significantly improving generation speed.
+- **Iteration 3 growth:** The production workflow now includes route sharing, route reviews, run tracking, group-based activity, and community board interactions, so the backend supports both route planning and social training features.
 
 ---
 
@@ -123,6 +127,32 @@ The app also uses the Open-Elevation API to display route slopes and slope color
 - Run tracking (GPS, background recording, and run summaries) and run history.
 - Turn-by-turn voice guidance and route reviews.
 - LLM preference mapping to adjust route-scoring weights based on the user’s natural-language preferences.
+
+---
+
+### Prototype Findings (Iteration 3)
+
+#### 1. Features Tested and Results
+
+- **Run tracking:** The Android app implements a foreground GPS/motion tracking service for start, pause, resume, and stop flows. It records elapsed time, cumulative distance, and current coordinates and supports route summaries for completed sessions.
+- **Social route workflows:** Shared routes are now first-class objects in the backend. Users can share a route, review it, filter and rank reviews, and browse route listings within the community tab.
+- **Running groups and community board:** The app includes nearby group discovery, group membership, route-specific group chats, and a board for posts, likes, scraps, comments, and reports. Group results also surface rank-based pacing information for members.
+- **Profile and my-page workflows:** Users can view profile metadata, saved routes, route runs, and upload/use avatars. My Page supports route naming and delete interactions for saved routes.
+- **AI-assisted in-app insight generation:** The system increasingly uses AI-generated route metadata and summary text in the request flow, including route briefings and contextual route/community descriptions.
+
+#### 2. Design Changes Based on Findings
+
+- **Route generation plus social context:** A route no longer exists only as a generated artifact. It can be saved, shared, reviewed, used in a group, and associated with a run summary, which required stronger referencing between route records and community artifacts.
+- **Group-first social layer:** Because users can discover and join nearby crews, the app needs route start metadata, distance-from-me calculations, and ranking summaries to help users evaluate a group before joining.
+- **Board and moderation design:** The community board required moderation-safe filtering rules, report thresholds, and content metadata such as likes, scraps, comments, and anonymous posts.
+- **Run-summary integration:** Completed runs are linked to route records and saved-route state, which makes it possible to surface both route-level and user-level activity in the app without duplicating route geometry.
+- **AI as an in-app layer, not only a formatter:** AI-generated text now influences the app experience beyond the route briefing itself, including descriptive route metadata and community-facing summaries.
+
+#### 3. Planned Features for the Next Iteration
+
+- More advanced route and training personalization using user preferences, pace history, and past route behavior.
+- Better route quality adjustment based on real user feedback and route review signals.
+- Additional mobile polish for navigation, moderation, and activity dashboards.
 
 ---
 
@@ -262,9 +292,44 @@ Invalid input returns **400 Bad Request**. If map data cannot be retrieved withi
 
 `GET /api/v1/routes/saved/{route_id}/` returns **200 OK** with the saved route inside `data`. `DELETE` on the same URL removes the route from the current user’s saved routes and returns **200 OK**. Both endpoints return **404 Not Found** if the route is not saved by the current user.
 
+#### Community Route and Review APIs
+
+The platform also exposes community endpoints for shared routes, review posting, and route runs:
+
+- `GET /api/v1/community/routes/` lists shared routes, with sort support (`latest`, `rating`, `reviews`) and optional filtering by route metadata.
+- `GET /api/v1/community/routes/{shared_route_id}/` returns the detailed shared route with review counts and route data.
+- `POST /api/v1/community/routes/{shared_route_id}/reviews/` creates a route review with a rating (1–5) and comment text.
+- `GET /api/v1/community/routes/{shared_route_id}/reviews/` lists reviews for a shared route.
+- `PATCH /api/v1/community/reviews/{review_id}/` edits a user’s own review, and `DELETE /api/v1/community/reviews/{review_id}/` removes it.
+- `GET /api/v1/runs/` returns a user’s recorded route runs.
+- `POST /api/v1/runs/` creates a run record from either a route or temporary route using `route_id` or `temporary_route_id`, plus `distance_m` and `duration_s`.
+
+#### Group and Board APIs
+
+The Iteration 3 backend serves social coordination and community-writing flows:
+
+- `GET /api/v1/groups/` lists groups, including “all”, “closing_soon”, and “mine” filters plus radius-based nearby matching.
+- `POST /api/v1/groups/` creates a route-based group that stores capacity, meet time, and join deadline data.
+- `GET /api/v1/groups/{group_id}/` returns detailed group data, members, route, and ranking information.
+- `POST /api/v1/groups/{group_id}/membership/` joins or leaves a group for the current user.
+- `GET /api/v1/groups/{group_id}/messages/` and `POST /api/v1/groups/{group_id}/messages/` retrieve and write group chat messages.
+- `GET /api/v1/board/posts/` lists community posts and supports search plus filter modes (`all`, `mine`, `scraps`).
+- `POST /api/v1/board/posts/` creates a new post, with optional anonymized author display.
+- `GET /api/v1/board/posts/{post_id}/` returns detailed post data and comments.
+- `POST /api/v1/board/posts/{post_id}/like/`, `scrap/`, and `report/` toggle or create reactions for a post.
+- `POST /api/v1/board/posts/{post_id}/comments/` creates a comment, and `/board/comments/{comment_id}/` supports updates and reports.
+
+#### Profile and Localization APIs
+
+- `GET /api/v1/users/my_profile/` returns the logged-in user’s profile.
+- `GET /api/v1/users/my_profile/avatar/` and `/api/v1/users/{user_id}/avatar/` manage avatar images.
+- `GET /api/v1/places/search/` searches TMAP POIs by keyword.
+- `GET /api/v1/places/reverse/` resolves coordinates to addresses.
+- `GET /api/v1/places/translate/` translates place names and supports bilingual app use.
+
 #### Authentication Token Specification
 
-The registration and login endpoints are public. Route generation accepts requests with or without authentication. The profile and saved-route endpoints require authentication.
+The registration and login endpoints are public. Route generation accepts requests with or without authentication. The profile, saved-route, community, run, group, and board endpoints require authentication.
 
 For authenticated requests, include the token in the HTTP header:
 
@@ -325,14 +390,36 @@ The Python `RunningRoute` dataclass contains the following fields:
 | `/api/v1/auth/login/` | POST | JSON: `username`, `password` | **200** with user details and token; **400** for missing fields; **401** for invalid credentials | No |
 | `/api/v1/auth/google/` | POST | JSON: `credential` (Google ID token) | **200** with user details and token; **401** for an invalid token; **404** if no account exists; **409** if multiple accounts use the email | No |
 | `/api/v1/auth/logout/` | POST | No body | **200**; deletes the user’s token | Yes |
-| `/api/v1/users/my_profile/` | GET | No body | **200** with the current user’s username and email; **401** if unauthenticated | Yes |
-| `/api/v1/routes/generate/` | POST | JSON: `starting_point` (GeoJSON Point), optional `end_point` (GeoJSON Point), `distance` (integer, meters), `language` (`ko` or `en`), and optional `starting_point_name` / `end_point_name` | **200** with the best route and up to three `options`; **400** for invalid input; **503** if the map server times out | Optional |
-| `/api/v1/places/search/` | GET | Query parameters: `keyword`, `language` | **200** with the top five TMAP POI search results | No |
+| `/api/v1/users/my_profile/` | GET | No body | **200** with the current user’s username, email, and profile metadata | Yes |
+| `/api/v1/users/my_profile/avatar/` | GET/POST | Avatar image upload or retrieval | **200** or **201** with avatar data; **401** if unauthenticated | Yes |
+| `/api/v1/users/{user_id}/avatar/` | GET | User ID in URL | **200** with the target user’s avatar metadata or fallback image | Optional |
+| `/api/v1/routes/generate/` | POST | JSON: `starting_point` (GeoJSON Point), optional `end_point` (GeoJSON Point), `distance` (integer, meters), `language` (`ko` or `en`), and optional names | **200** with the best route and up to three `options`; **400** for invalid input; **503** if the map server times out | Optional |
+| `/api/v1/elevations/` | POST | JSON list of coordinate pairs | **200** with elevation values in the request order; **400** for invalid coordinates; **503** if provider is unavailable | Optional |
+| `/api/v1/places/search/` | GET | Query parameters: `keyword`, `language` | **200** with the top TMAP POI search results | No |
+| `/api/v1/places/reverse/` | GET | Query parameters: `lat`, `lon` | **200** with reverse geocoded region or place data | No |
+| `/api/v1/places/translate/` | GET/POST | Place metadata and language hints | **200** with translated location names | Optional |
 | `/api/v1/routes/saved/` | GET | No body | **200** with an array of saved routes | Yes |
 | `/api/v1/routes/saved/` | POST | JSON with `route_id` or `temporary_route_id`, and optional `name` | **201** with a success message and new `route_id`; **400** if neither ID is provided; **404** if the route is not found | Yes |
 | `/api/v1/routes/saved/{route_id}/` | GET | Route ID in URL; no body | **200** with the saved route in `data`; **404** if it is not saved by the current user | Yes |
 | `/api/v1/routes/saved/{route_id}/` | PATCH | JSON: `name` | **200** with the updated name; **400** if the name is blank | Yes |
 | `/api/v1/routes/saved/{route_id}/` | DELETE | Route ID in URL; no body | **200** with a deletion message; **404** if the route is not saved by the current user | Yes |
+| `/api/v1/runs/` | GET/POST | For POST: `route_id` or `temporary_route_id`, `distance_m`, `duration_s`, optional `group_id` | **200/201** with run summary and route information; **400** for invalid checks; **404** if route/group not found | Yes |
+| `/api/v1/community/routes/` | GET | Query parameters: filter/sort | **200** with a paged or list-based shared route payload | Optional |
+| `/api/v1/community/routes/{shared_route_id}/` | GET | Shared route ID in URL | **200** with route details, review count, and rating summary | Optional |
+| `/api/v1/community/routes/{shared_route_id}/reviews/` | GET/POST | Rating and comment payload for POST | **200/201** with review data | Optional / Yes for POST |
+| `/api/v1/community/reviews/{review_id}/` | PATCH/DELETE | Review ID in URL | **200** with the updated/deleted review state | Yes |
+| `/api/v1/groups/` | GET/POST | GET filter query; POST route/group metadata | **200/201** with group list or created group | Optional/Yes for POST |
+| `/api/v1/groups/{group_id}/` | GET/PATCH/DELETE | Group ID in URL; optional update fields | **200** with route, member, and ranking details | Optional/Yes |
+| `/api/v1/groups/{group_id}/membership/` | POST/DELETE | Group ID in URL | **200/201** with membership status | Yes |
+| `/api/v1/groups/{group_id}/messages/` | GET/POST | Group ID in URL; message text for POST | **200/201** with message data | Yes |
+| `/api/v1/board/posts/` | GET/POST | Search/filter parameters; POST title/body/anonymous | **200/201** with post list or created post | Optional / Yes for POST |
+| `/api/v1/board/posts/{post_id}/` | GET/PATCH/DELETE | Post ID in URL | **200** with detailed post and comments | Optional / Yes for mutate |
+| `/api/v1/board/posts/{post_id}/like/` | POST/DELETE | Post ID in URL | **200/201** with updated like state | Yes |
+| `/api/v1/board/posts/{post_id}/scrap/` | POST/DELETE | Post ID in URL | **200/201** with updated scrap state | Yes |
+| `/api/v1/board/posts/{post_id}/report/` | POST | Post ID in URL; `reason` payload | **200/201** with updated report status | Yes |
+| `/api/v1/board/posts/{post_id}/comments/` | GET/POST | Post ID in URL; comment payload | **200/201** with comments list or created comment | Optional / Yes for POST |
+| `/api/v1/board/comments/{comment_id}/` | PATCH/DELETE | Comment ID in URL | **200** with updated/deleted comment state | Yes |
+| `/api/v1/board/comments/{comment_id}/report/` | POST | Comment ID in URL; `reason` payload | **200** with updated report status | Yes |
 
 #### Generate-Route Request Example
 
@@ -374,12 +461,13 @@ Authorization: Token your-token
 
 - **Elevation:** The system samples each candidate route every 50 m, up to 200 points, and looks up elevation using Open-Meteo. It calculates total elevation gain and up to three main uphill sections, including each section’s start point in kilometers, length, and elevation gain.
 - **Traffic signals:** The system counts nodes tagged `highway=traffic_signals` along the route. A node is counted again if the route passes it more than once.
-- **Score:** `1.0 × elevation gain (m) + 10 × traffic signals + 5 × distance error (%)`. Lower scores are better. The system scores candidates within 15% of the target distance and returns the top three. The weights are currently fixed; LLM-based weight adjustment is planned for Iteration 3.
+- **Score:** `1.0 × elevation gain (m) + 10 × traffic signals + 5 × distance error (%)`. Lower scores are better. The system scores candidates within 15% of the target distance and returns the top three. The weights are currently fixed; LLM-based weight adjustment is planned for future tuning.
 
 #### 4. LLM Briefing Pipeline
 
 - Uses `gemini-3.1-flash-lite` to generate a two- or three-sentence pre-run briefing in Korean or English. The briefing uses measured distance, elevation gain, traffic signals, and uphill sections. Briefings for the three route options are generated in parallel.
 - If the LLM API is unavailable, the system uses structured fallback templates. Elevation details are omitted when elevation data is unavailable.
+- In Iteration 3, the LLM is also used for route descriptions, community-facing metadata, and localized route explanations that enrich the app beyond the original briefing flow.
 
 #### 5. Slope Colors (App, PR #19)
 
@@ -390,6 +478,13 @@ Authorization: Token your-token
   - **-2.5% to less than 2.5%:** Green (nearly flat)
   - **Below -2.5%:** Blue (downhill)
 - If elevation data is unavailable, the route is shown in its default color.
+
+#### 6. Run Tracking and Social Ranking Logic
+
+- **Run tracking:** A foreground service tracks live location and motion data, measures elapsed time and distance, and publishes metrics to the app while allowing pause/resume flows.
+- **Route-run records:** Completed runs are stored with route ID, duration, distance, and optional group association so they can be displayed in the user’s profile or used to generate route rankings.
+- **Group ranking:** Group members are ranked by pace for completed distances above a threshold, and the system surfaces ranking results in the group detail screen.
+- **Community route ranking:** Shared routes are ranked by rating averages, review counts, and recency so the app can highlight higher-quality community routes.
 
 ---
 
@@ -413,12 +508,23 @@ Authorization: Token your-token
 │                        │ (On API success)
 │                        ▼
 │              [ RouteResultScreen ]
-│          (3 option boxes, slope-colored map)
+│          (3 option boxes, slope-colored map, briefing)
 │                        │
-│                        ▼
-└─── (Log-out / ──── [ MyPageScreen ]
-    session expired)  (Saved routes / Rename / Swipe-to-Delete)
+│        ┌───────────────┼───────────────┐
+│        │               │               │
+│        ▼               ▼               ▼
+│ [ SavedRoutes ]   [ CommunityScreen ]  [ RunTracking ]
+│ (MyPage)         (Shared routes /    (GPS + metrics)
+│  / Rename /      groups / board)      / route summary
+│  Swipe-to-Delete)                         │
+│                                           ▼
+│                                    [ GroupDetailScreen ]
+│                                    / [ BoardDetail ]
+│                                            
+└─── (Log-out / session expired) ─────► [ LoginScreen ]
 ```
+
+The Iteration 3 UI is no longer limited to route generation. It now includes a community tab, route sharing and reviews, group discovery and chat, board posts with moderation, saved-route management, and profile-based route and run history. The app is designed as a full route-planning + training-social flow centered around the route result screen and the My Page/community tab.
 
 ---
 
