@@ -9,14 +9,17 @@
 | v0.1.2 | 2026-10-06 | Updated the backend stack to Django, the routing module to the TMAP Pedestrian API, and the GeoJSON standard alignment | SoonYoung Park |
 | v0.1.3 | 2026-10-09 | Updated Iteration 1 MVP scope to include point-to-point routes, POI search, and bilingual UI; revised latency specifications | SoonYoung Park |
 | v0.2.0 | 2026-10-21 | Iteration 2: added account management, elevation and traffic signal data, route scoring with up to three options, and route naming; added swipe-to-delete; updated scope, user stories, and latency specifications | Yewon Lee |
+| v0.3.0 | 2026-11-06 | Iteration 3: aligned requirements to the current release, including route sharing, reviews, community board, running groups, GPS run tracking, and profile/community workflows | Anton |
 
 ---
 
 ## 2. Project Abstract
 
-RunTime is an AI-powered app that generates running routes for urban runners. Standard navigation apps often do not provide loop routes and tend to favor main roads with frequent traffic lights. Fitness heatmaps, meanwhile, do not account for conditions at the street level.
+RunTime is an AI-powered urban running app that creates loop and point-to-point routes for runners who want to stay on walkable streets with fewer interruptions from traffic signals, crossings, and steep climbs. Standard navigation apps often do not provide loop routes and tend to favor highly trafficked roads, while fitness heatmaps do not account for route quality at the street level.
 
-RunTime addresses these limitations with a practical hybrid approach. It samples waypoints on a walkable OpenStreetMap network using OSMnx to generate loop and point-to-point routes. It estimates elevation gain using Open-Meteo and counts traffic signals along each route using OpenStreetMap data. A scoring function ranks the candidate routes, and the app presents up to three options. Route geometry is returned in GeoJSON (RFC 7946) format, and Gemini generates a pre-run briefing based on the route data. TMAP is used to search for places (POIs).
+RunTime addresses these gaps with a practical hybrid approach. It samples walkable OpenStreetMap network segments to generate candidate routes, scores them by distance, elevation, and traffic-signal burden, and presents up to three options to the user. Each route is returned in GeoJSON (RFC 7946), elevation and slope information are calculated, and Gemini produces a pre-run briefing based on the route. TMAP is used for POI search and place lookup.
+
+This project is currently in Iteration 3. In addition to route planning, the app now supports saved-route organization, route sharing, public reviews, nearby running groups, community board posts, profile activity, and GPS-based run tracking so RunTime functions as both a route planner and a social training platform.
 
 ---
 
@@ -24,19 +27,21 @@ RunTime addresses these limitations with a practical hybrid approach. It samples
 
 - **Urban Runners:** Runners who want to maintain a steady pace with fewer interruptions from traffic lights, pedestrian crossings, or steep inclines.
 - **Travelers & Neighborhood Visitors:** Runners in unfamiliar areas who need a safe loop or point-to-point route starting from their current location.
+- **Social Training Participants:** Users who want to share routes, join nearby running groups, participate in community discussions, and track training progress with others.
 
 ---
 
 ## 4. Scope Management
 
-| In-Scope (Iteration 1 MVP) | In-Scope (Iteration 2) | Next Iterations Scope | Out-of-Scope |
+| In-Scope (Iteration 3) | In-Scope (Supporting Features) | Next Iterations Scope | Out-of-Scope |
 | :--- | :--- | :--- | :--- |
-| • Generate routes based on user input (start point, optional end point, and distance) | • Account management: sign-up, log-in, log-out, and Google sign-in | • Run tracking (GPS, background recording, and run summaries) and run history | • Preferred path selection (e.g., parks and greenways) |
-| • Search for start and end points using TMAP POI search | • Elevation analysis and slope colors on the map | • Turn-by-turn voice guidance and off-route detection | |
-| • Generate an AI pre-run briefing using Gemini | • Count traffic signals along each route | • Route reviews (star ratings and comments) | |
-| • Save routes to the user’s account | • Score routes and show up to three options | • Map natural-language preferences to route-scoring weights | |
-| • Delete saved routes | • Generate briefings from route data, including elevation gain, traffic signals, and uphill sections | • Route sharing, route discovery, and running groups | |
-| • Support Korean and English | • Name or rename routes; swipe to delete routes on My Page | • Offline route viewing | |
+| • Generate loop and point-to-point routes from start point, end point, and target distance | • Account management: sign-up, log-in, log-out, and Google sign-in | • Personalized route preference learning and auto-tuned scoring weights | • Preferred path selection (e.g., parks and greenways) |
+| • Search for start and end points using TMAP POI search | • Save, rename, delete, and revisit routes on My Page | • Offline route viewing and local map caching | • Full turn-by-turn voice guidance and off-route navigation |
+| • Generate an AI pre-run briefing using Gemini | • Share routes publicly, review shared routes, and browse route rankings | • More advanced running analytics and coaching insights | • Full route discovery marketplace or social feed monetization |
+| • Score routes and show up to three recommendations | • Create and join running groups, view nearby crews, and chat in group discussions | • Voice guidance and real-time route navigation assistance | |
+| • Elevation analysis, slope colors, and traffic-signal counting | • Post to the community board, filter posts, and manage personal activity | • Expanded route moderation and recommendation systems | |
+| • Support Korean and English | • Run tracking with GPS/step-based metrics and route completion summaries | • Extended historical run dashboards | |
+| • AI-powered route insight generation within the app, including briefing summaries, route recommendation explanations, and community-facing route descriptions | • AI-assisted language localization and contextual metadata generation for routes and posts | • Deeper AI coaching, personalization, and adaptive route suggestions | |
 
 ---
 
@@ -49,6 +54,7 @@ RunTime addresses these limitations with a practical hybrid approach. It samples
 | Avoidance of traffic signals and crossings | X | X | **O** |
 | Elevation profile and elevation gain | X | Partial | **O** |
 | Personalized LLM pace briefing | X | X | **O** |
+| Shared running routes and community groups | X | Partial | **O** |
 
 ---
 
@@ -56,7 +62,7 @@ RunTime addresses these limitations with a practical hybrid approach. It samples
 
 ### 1. User Stories
 
-The core user stories follow the Connextra format (`As a <role>, I want to <capability>, so that <benefit>`) and reflect the MVP scope.
+The user stories follow the Connextra format (`As a <role>, I want to <capability>, so that <benefit>`) and cover the current product scope.
 
 - **User 1 (Route Generation and Briefing):**  
   As a runner visiting an unfamiliar area, I want to generate a loop or point-to-point route for a target distance and receive a pre-run briefing, so that I can run smoothly at a steady pace.
@@ -68,10 +74,16 @@ The core user stories follow the Connextra format (`As a <role>, I want to <capa
   As a runner managing my routes, I want to save generated routes, give them names, and delete routes I no longer need, so that I can find routes I want to run again and keep my saved list organized.
 
 - **User 4 (Account Management):**  
-  As a runner, I want to sign up, log in with a password or Google account, and log out, so that my saved routes are linked to my account.
+  As a runner, I want to sign up, log in with a password or Google account, and log out, so that my saved routes and community activity are linked to my account.
 
 - **User 5 (Choosing Among Route Options):**  
   As a runner who wants a smooth run, I want to compare route options by distance, elevation gain, and number of traffic signals, so that I can choose the route that suits me.
+
+- **User 6 (Run Tracking):**  
+  As a runner training on a route, I want to start, pause, resume, and finish a run while the app tracks my distance, time, and location, so that I can record my training and review my session.
+
+- **User 7 (Community, Groups, and Route Sharing):**  
+  As a social runner, I want to share routes, review shared routes, join nearby running groups, and post to the community board, so that I can discover routes and train with other runners.
 
 ---
 
@@ -113,6 +125,18 @@ The core user stories follow the Connextra format (`As a <role>, I want to <capa
   * **Then** the app shows up to three route options, each with its distance, elevation gain, and number of traffic signals. The highest-scoring option is marked “Recommended.”
   * **And** tapping an option updates the map, slope colors, elevation information, and briefing to match that route. Tapping “Save” saves the selected route.
 
+- **Acceptance 6 (for User 6 - Run Tracking):**
+  * **Given** the user starts a run from a route result or route detail screen,
+  * **When** the app receives GPS and motion updates,
+  * **Then** it records elapsed time, total distance, and the current location while allowing the user to pause or resume the run.
+  * **And** when the user finishes the run, the app generates a route summary and stores the run under the user account.
+
+- **Acceptance 7 (for User 7 - Community, Groups, and Route Sharing):**
+  * **Given** a signed-in user opens a saved route or generated route,
+  * **When** they choose to share it or post a review,
+  * **Then** the route becomes available in the community route list and can be reviewed by other users.
+  * **And** when the user creates a running group, posts to the board, or joins a nearby crew, the relevant item is visible in the community tabs and remains tied to the user’s account.
+
 ---
 
 ## 7. Non-functional Requirements
@@ -121,6 +145,7 @@ The core user stories follow the Connextra format (`As a <role>, I want to <capa
 - **Accuracy:** Generated loop routes must be within ±10% of the requested distance.
 - **Reliability:** Routes must use only OpenStreetMap ways that pass the OSMnx walking filter. Route generation in Seoul must not depend on public map servers. If elevation lookup fails, the app must still return the route.
 - **Security:** Passwords must never be stored on the device. Session tokens must be stored locally and revoked on log-out. Debug logs must not include authentication request bodies or tokens.
+- **Privacy & Device Data:** The app may request location and motion permissions while generating a route or tracking a run. These permissions are used only for route generation, group proximity, and training summaries, and user activity must not be exposed outside the user’s authorized community context.
 
 ---
 
