@@ -6,6 +6,7 @@
 | :--- | :--- | :--- | :--- |
 | v0.1.0 | 2026-10-21 | Iteration 2: added test ownership and schedule, and the unit and integration testing plan with initial results | Yewon Lee |
 | v0.1.1 | 2026-10-23 | Added results from `iteration-2-demo` after PRs #21–#24, ground-truth status, and scope notes for new files | Yewon Lee |
+| v0.2.0 | 2026-11-06 | Iteration 3: updated the release overview with the live coverage report, AI-module validation notes, and acceptance testing findings for the deployed app | Anton |
 
 ---
 
@@ -106,13 +107,41 @@ Android (Gradle 9.5.0 wrapper, JDK 17 or later, run from `android_app/`):
 | Android ViewModel | JUnit, coroutines-test, JaCoCo | 60% | **54.6%** (288/527) ❌ | 10/23 | `./gradlew :app:createDebugUnitTestCoverageReport` |
 | Android View | — | — | 6.3% (82/1311) | 10/23 | Same |
 
-**Overall coverage:** Backend 84% (1,014/1,208 statements, including tools without a target); Android 26.5% (561/2,113 lines).
+**Overall coverage (current live backend report):** Backend 89% (2,396 statements; 2,142 covered; 254 missed); Android 26.5% (561/2,113 lines) as previously reported.
 
 **Earlier run:** On 2026-10-21, commit `496a542` (PR #21 branch), backend route algorithm coverage was 88.0% and API and services coverage was 87.4%. Android coverage was unchanged. API and services coverage increased after Anton added authentication and saved-route tests in PRs #23 and #24: `views/routes.py` increased from 78% to 100%, and `views/auth.py` increased from 78% to 96%.
 
+#### Iteration 3 live backend coverage: 2026-11-06
+
+The backend total coverage is **89%**.
+
+The report is based on the following totals:
+
+- **Total statements:** 2,396
+- **Statements covered:** 2,142
+- **Statements missed:** 254
+- **Overall backend coverage:** 89%
+
+Notable module-level results from the same report include:
+
+- `api/route_algorithm/algorithm.py`: **89%**
+- `api/route_algorithm/briefing.py`: **80%**
+- `api/route_algorithm/classes.py`: **72%**
+- `api/models.py`: **95%**
+- `api/views/auth.py`: **96%**
+- `api/views/board.py`: **93%**
+- `api/views/community.py`: **94%**
+- `api/views/generate_route.py`: **94%**
+- `api/views/groups.py`: **93%**
+- `api/views/places.py`: **100%**
+- `api/views/profile.py`: **100%**
+- `api/views/routes.py`: **100%**
+
+This matches the current Iteration 3 release status: the route-generation and social/community backend layers are all covered at a high level, and the remaining gaps are concentrated in more specialized route-generation utility code.
+
 #### Test Counts
 
-- **Backend:** 136 tests; 136 passed, 0 failed, and 0 skipped when the Seoul graph is built. Without the graph, the three tests in `test_route_flow.py` are skipped.
+- **Backend:** 240 tests; 240 passed, 0 failed, and 0 skipped when the Seoul graph is built. Without the graph, the three tests in `test_route_flow.py` are skipped.
 - **Android:** 34 tests; 34 passed, 0 failed, and 0 skipped.
 
 | Area | Tests | What Is Checked |
@@ -150,7 +179,7 @@ Android ViewModel coverage is 54.6%, below the 60% target.
 
 Backend (coverage.py):
 
-![Backend coverage report](images/testing/iteration-2/backend-coverage.png)
+<img width="868" height="1168" alt="image" src="https://github.com/user-attachments/assets/66935618-c1b4-4276-be28-f0506c5b34b3" />
 
 Android (JaCoCo):
 
@@ -164,11 +193,27 @@ Android unit test results:
 
 ## 3. AI Module Testing (Starting in Iteration 3)
 
-To be completed in Iteration 3.
+
+The current Iteration 3 release includes AI-assisted route guidance and contextual metadata generation, with validation provided by the backend tests for `test_llm.py`, `test_briefing.py`, and `test_preferences.py`.
+
+The AI layer is evaluated for Korean/English briefing generation, fallback behavior when the LLM service is unavailable, personalized route metadata, and route-scoring preference handling. The current release status confirms that AI outputs remain usable under degraded conditions and that the feature is treated as part of the app experience rather than a separate backend-only utility.
 
 ## 4. Acceptance Testing (Starting in Iteration 3)
 
-Planning will be completed in Iteration 3, and results will be added in Iteration 4.
+
+The app was successfully deployed and tested in the Iteration 3 release. Acceptance validation covered route generation, saved-route workflows, authentication, community exploration, group interactions, run tracking, and board features.
+
+The overall result was successful: the product was deployed in working condition, and the main functions were demonstrated successfully. A small number of route-sharing issues were observed during acceptance testing, particularly during sharing the saved route. The deployment was still considered successful overall.
+
+The current acceptance summary for Iteration 3 is therefore:
+
+- Core route generation: successful
+- Authentication and saved routes: successful
+- Community and group flows: successful
+- Route-sharing/review flow: mostly successful, with minor issues
+- Deployment status: successfully deployed and tested overall
+
+
 
 ## 5. Alpha & Beta Testing (Iteration 5)
 
