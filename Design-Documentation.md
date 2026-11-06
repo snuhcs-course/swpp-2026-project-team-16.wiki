@@ -490,7 +490,7 @@ Authorization: Token your-token
 
 ### Client UI Architecture (Android)
 
-<img width="2400" height="1580" alt="image" src="https://github.com/user-attachments/assets/6b3c8d79-1a74-40af-96df-2cad27941a52" />
+<img alt="image" src="https://github.com/user-attachments/assets/6b3c8d79-1a74-40af-96df-2cad27941a52" />
 
 #### Screen Flow
 
