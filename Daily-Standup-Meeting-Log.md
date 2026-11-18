@@ -161,3 +161,56 @@
 * **Key Reminders & Next Steps:**
   * Upcoming Heuristic Evaluation scheduled for Wednesday (11/04).
   * A follow-up meeting will be held after the 11/02 class to review progress and plan subsequent tasks.
+
+
+## Log #8 : 2026-11-09 (Iteration 4 Kickoff)
+- **Date:** 2026-11-09
+- **Attendees:** Yewon Lee(PM), Soonyoung Park
+- **Goal:** Decide the Iteration 4 tasks, owners, and deadlines
+
+* **Task Allocation:**
+  * **Yewon (PM):**
+    * **Off-route detection and return guidance:** Keep it simple. Show the original route and tell the runner that they are going the wrong way. The priority is accurate tracking of the current position.
+    * **More use of the LLM:**
+      * Ask users for their preferred running style.
+      * Before a run, ask how the user wants to run.
+      * After a run, report the gap between the actual run and the goal (with graphs).
+      * Recommend the next run based on the last one (e.g. after a 5 km recovery run).
+  * **Soonyoung:**
+    * **Android version:** minSdk is currently 34, but the Galaxy S22 runs 33. Lower the value and update whatever depends on it.
+    * **Park data and heatmap data:** Review the data and integrate it if it is usable; otherwise drop it.
+  * **Anton:** CI/CD (by 11/10).
+
+* **Iteration 4 Timeline:**
+  * **By 11/10:** CI/CD.
+  * **By 11/12:** External pilot test (2-3 users) and bug fixes, feature freeze, deployment build.
+  * **11/15 (Sun) 10:00:** Mid-iteration meeting.
+
+* **Other Feature Ideas (Yewon):**
+  * Running calendar
+  * Weather and fine dust briefing
+  * Running group challenges
+  * Push notifications
+  * Rating-based personalization: adjust each user's weights from post-run star ratings (ML)
+  * Private running groups (join with a password)
+  * Friend requests or follow/following
+
+
+## Log #9 : 2026-11-15 (Iteration 4 Mid Progress Check)
+- **Date:** 2026-11-15
+- **Attendees:** Yewon Lee(PM), Soonyoung Park
+- **Goal:** Review issues found while testing and assign fixes before the release
+
+* **Issues Found & Owners:**
+  * **Soonyoung:**
+    * **Natural language overrides the selected distance:** The distance in the goal text takes priority over the distance the user entered. Fix it and test with a variety of phrases.
+    * **Pause:** Add pausing for stops such as waiting at a traffic light.
+    * **Map size:** Adjust the size of the navigation map.
+    * **Off-route warning does not clear:** After the runner returns to the route, the "follow the route" message stays on, even while they are running along the route.
+
+* **Other Action Items:**
+  * **AI report testing:** Test the post-run AI report over about a week, leaving enough time.
+  * **Yewon (PM):** Move the backend to Render.
+  * **Yewon (PM):** Register the app on ONE store (11/22).
+
+* **Deadline:** Fixes by Monday (11/16).
