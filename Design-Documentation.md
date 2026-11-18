@@ -16,6 +16,7 @@
 | v0.4.0 | 2026-11-18 | Iteration 4: run coaching (running style, run plan, run report, next-run recommendation), free runs, off-route detection and auto-pause, follow and user profiles, private groups and invites, push notifications, running calendar, weather briefing, route recommendation, challenges and quests, and Render deployment. Corrected the scoring section to describe preference-based weights and signalized-crossing counting from Seoul crosswalk data | Yewon Lee |
 | v0.4.1 | 2026-11-18 | Google sign-in now signs up new users instead of returning 404 | Yewon Lee |
 | v0.4.2 | 2026-11-18 | Merged the Distance and Destination guidance modes into one Route mode with an optional destination | Yewon Lee |
+| v0.4.3 | 2026-11-18 | Runs keep going when the run screen is closed; added the "Running" bar and moved route progress and off-route tracking to `RunViewModel` | Yewon Lee |
 
 ---
 
@@ -674,6 +675,10 @@ Each GPS fix corrects the predicted position with a one-dimensional Kalman updat
 - **Off-route detection:** The runner's position is matched to the route within a window of 250 m ahead and 25 m behind the last matched point. The runner is off-route after staying more than 40 m from the route for 4 s, and back on route within 25 m. While off-route, the whole route is searched, so the runner can rejoin anywhere. Each off-route event and its duration are counted (not while paused), shown in a warning banner, and saved with the run.
 - **Auto-pause:** The run pauses when the speed stays at or below 0.5 km/h for 3 s and resumes when it stays at or above 1.0 km/h for 2 s. If the device gives no speed, it is estimated from fixes with accuracy within 20 m (capped at 12 m/s). Steps are ignored while paused.
 - **Navigation camera:** Zoom 18.5, tilt 45°, rotated to the runner's heading.
+- **Leaving the run screen:** The X button on the map and the system back button leave the run screen without stopping the run. Pause/Resume pauses the run, and End (with a confirmation) ends it and opens the run report.
+  - Route progress and off-route tracking run in `RunViewModel`, which collects the tracking service's metrics directly. They keep updating while another screen is open, and progress continues where it was when the run screen opens again.
+  - While a run is active, a "Running: distance, time" bar is shown above the bottom navigation. Tapping it, the center Run tab, or the run notification opens the run screen. The notification reopens the existing app instance (`SINGLE_TOP | CLEAR_TOP`).
+  - Starting another run while one is active keeps the current run and shows "A run is already in progress."
 
 #### 10. Route Recommendation (Iteration 4)
 
@@ -795,14 +800,15 @@ After login, the app opens on a five-tab bottom bar:
      │              │           │            │             └─ Account deletion (Settings)
      │              │           │            └─ Goals, Streak, Personal bests, Quest checklist
      │              │           └─ RouteInput (Free / Route with optional destination + goal text → RunPlanCard)
-     │              │                 → RouteResult → RunNavigation (off-route banner, auto-pause)
+     │              │                 → RouteResult → RunNavigation (off-route banner, auto-pause, Pause / End, X to leave)
      │              │                 → RunReport (splits, coach comment, rating, next run)
      │              └─ Shared routes (Recommended / Latest / Popular / Rating / Reviews, Following filter),
      │                 Groups (private, invites), Board → UserProfile (follow)
      └─ Weather & fine-dust cards, monthly distance calendar, joined group runs
 ```
 
-- The Run tab is a round lime button in the center of the bar. It has a green glow when it is selected.
+- The Run tab is a round lime button in the center of the bar. It has a green glow when it is selected. While a run is active, it opens the run screen instead of route input.
+- While a run is active and another screen is open, a "Running" bar above the bottom bar shows the distance and time and opens the run screen.
 - Calendar days are shaded by distance in four levels: under 5 km, 5–10 km, 10–20 km, and 20 km or more.
 - Tapping a push notification opens the related post, group, shared route, or profile.
 
