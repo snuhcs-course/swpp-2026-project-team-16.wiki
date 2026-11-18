@@ -12,6 +12,7 @@
 | v0.2.1 | 2026-10-21 | Added a diagram showing the system architecture | Anton |
 | v0.2.2 | 2026-10-23 | Added slope color rules (PR #19) and ground-truth findings for traffic signals and elevation (PR #22) | Yewon Lee |
 | v0.3.0 | 2026-11-06 | Iteration 3: aligned the design document with implemented social/community features, run tracking, new API routes, and AI-assisted in-app insights | Anton |
+| v0.3.1 | 2026-11-18 | Added field-testing findings and the resulting design changes: GPS/IMU sensor fusion, elevation edge cases, localized place names, route sharing, run-again, and UI fixes | Yewon Lee |
 
 ---
 
@@ -148,7 +149,27 @@ The app also uses Open-Elevation and Android location sensors to display route s
 - **Run-summary integration:** Completed runs are linked to route records and saved-route state, which makes it possible to surface both route-level and user-level activity in the app without duplicating route geometry.
 - **AI as an in-app layer, not only a formatter:** AI-generated text now influences the app experience beyond the route briefing itself, including descriptive route metadata and community-facing summaries.
 
-#### 3. Planned Features for the Next Iteration
+#### 3. Field Testing Findings and Design Changes
+
+Team members installed the app on real devices and ran the generated routes in person. The following issues were found and fixed:
+
+| Finding | Design change | Commit |
+|---|---|---|
+| GPS tracking updated slowly and drifted noticeably while running. | Added GPS/IMU sensor fusion (`RunFusion`). Step-detector and rotation-vector sensors update the position between GPS fixes, and each GPS fix corrects it. See *Key Algorithms §7*. | `201d60d` |
+| When the start point is already on a slope, a "flat" request could not return a flat route, and all candidates were penalized equally. In flat areas, a "hilly" request returned flat routes with no explanation. | Elevation scoring is now relative to the flattest candidate, stairs count toward hill preference, and the briefing explains when terrain makes the request impossible. See *Key Algorithms §3*. | `fbeb715` |
+| Saved and shared routes kept their Korean start/end names after the app language was switched to English. | Routes store English start/end names, and every route response returns names in the request language. The app re-translates already-selected places when the language changes. | `577e73e` |
+| The share button on the route result screen did nothing. | The button now opens a menu with two options: share to the community, or share to other apps with a Google Maps route link. Unsaved generated routes can be shared through `temporary_route_id`. | `9960449` |
+| Users could not repeat a route they had already run. | Added a "Run again" action to run history and saved-route details. It starts navigation on the same route. The runs API now returns route geometry. | `4c167e8` |
+| On the create-group screen, the keyboard covered the "Create" button and could not be dismissed. | Screens apply IME insets so bottom buttons stay above the keyboard. All text fields use a shared "Done hides keyboard" behavior. | `c77acdf` |
+| On real devices, the bottom of the run navigation map was rendered black. This did not happen on the emulator. | NaverMap is a SurfaceView, so clipping it to a rounded shape failed on devices. The map is now drawn full size, and a Canvas mask draws the rounded corners on top. | `6dcf50d` |
+| Community board posts took too much vertical space. | Board rows use less padding and a one-line preview. | `d492b9f` |
+
+Key lessons:
+
+- **Emulators hide device-specific problems.** Sensor behavior, GPS noise, and SurfaceView rendering could only be checked on real devices, so field runs are now part of our testing process.
+- **Language is part of the data model.** Translating only the UI was not enough. Place names must be stored and returned per language.
+
+#### 4. Planned Features for the Next Iteration
 
 - More advanced route and training personalization using user preferences, pace history, and past route behavior.
 - Better route quality adjustment based on real user feedback and route review signals.
@@ -297,11 +318,12 @@ Invalid input returns **400 Bad Request**. If map data cannot be retrieved withi
 The platform also exposes community endpoints for shared routes, review posting, and route runs:
 
 - `GET /api/v1/community/routes/` lists shared routes, with sort support (`latest`, `rating`, `reviews`) and optional filtering by route metadata.
+- `POST /api/v1/community/routes/` shares a route to the community. It accepts either `route_id` (a saved route) or `temporary_route_id` (a generated route that has not been saved), plus `title` and `description`.
 - `GET /api/v1/community/routes/{shared_route_id}/` returns the detailed shared route with review counts and route data.
 - `POST /api/v1/community/routes/{shared_route_id}/reviews/` creates a route review with a rating (1–5) and comment text.
 - `GET /api/v1/community/routes/{shared_route_id}/reviews/` lists reviews for a shared route.
 - `PATCH /api/v1/community/reviews/{review_id}/` edits a user’s own review, and `DELETE /api/v1/community/reviews/{review_id}/` removes it.
-- `GET /api/v1/runs/` returns a user’s recorded route runs.
+- `GET /api/v1/runs/` returns a user’s recorded route runs. Each run includes the route geometry (`route`) so the app can start the same route again.
 - `POST /api/v1/runs/` creates a run record from either a route or temporary route using `route_id` or `temporary_route_id`, plus `distance_m` and `duration_s`.
 
 #### Group and Board APIs
@@ -323,9 +345,11 @@ The Iteration 3 backend serves social coordination and community-writing flows:
 
 - `GET /api/v1/users/my_profile/` returns the logged-in user’s profile.
 - `GET /api/v1/users/my_profile/avatar/` and `/api/v1/users/{user_id}/avatar/` manage avatar images.
-- `GET /api/v1/places/search/` searches TMAP POIs by keyword.
+- `GET /api/v1/places/search/` searches TMAP POIs by keyword. Each result also includes the original Korean `name_ko` and `address_ko`, so the app can translate a selected place again later.
 - `GET /api/v1/places/reverse/` resolves coordinates to addresses.
-- `GET /api/v1/places/translate/` translates place names and supports bilingual app use.
+- `GET /api/v1/places/translate/` translates a place `name` and `address` into the requested `language`. The app calls it when the language changes after a place has been selected.
+
+**Response language:** The server picks the response language from the `language` query parameter first, then from the `Accept-Language` header, and otherwise uses Korean. The app adds `Accept-Language` to every request. Routes store both Korean (`start_name`, `end_name`) and English (`start_name_en`, `end_name_en`) place names. Saved-route, shared-route, group, and run responses return the names in the request language, and fall back to Korean when no English name exists. The `backfill_place_names` management command fills in English names for existing routes.
 
 #### Authentication Token Specification
 
@@ -397,7 +421,7 @@ The Python `RunningRoute` dataclass contains the following fields:
 | `/api/v1/elevations/` | POST | JSON list of coordinate pairs | **200** with elevation values in the request order; **400** for invalid coordinates; **503** if provider is unavailable | Optional |
 | `/api/v1/places/search/` | GET | Query parameters: `keyword`, `language` | **200** with the top TMAP POI search results | No |
 | `/api/v1/places/reverse/` | GET | Query parameters: `lat`, `lon` | **200** with reverse geocoded region or place data | No |
-| `/api/v1/places/translate/` | GET/POST | Place metadata and language hints | **200** with translated location names | Optional |
+| `/api/v1/places/translate/` | GET | Query parameters: `name`, `address`, `language` | **200** with the translated name and address; **400** for a missing or too long name | Optional |
 | `/api/v1/routes/saved/` | GET | No body | **200** with an array of saved routes | Yes |
 | `/api/v1/routes/saved/` | POST | JSON with `route_id` or `temporary_route_id`, and optional `name` | **201** with a success message and new `route_id`; **400** if neither ID is provided; **404** if the route is not found | Yes |
 | `/api/v1/routes/saved/{route_id}/` | GET | Route ID in URL; no body | **200** with the saved route in `data`; **404** if it is not saved by the current user | Yes |
@@ -405,6 +429,7 @@ The Python `RunningRoute` dataclass contains the following fields:
 | `/api/v1/routes/saved/{route_id}/` | DELETE | Route ID in URL; no body | **200** with a deletion message; **404** if the route is not saved by the current user | Yes |
 | `/api/v1/runs/` | GET/POST | For POST: `route_id` or `temporary_route_id`, `distance_m`, `duration_s`, optional `group_id` | **200/201** with run summary and route information; **400** for invalid checks; **404** if route/group not found | Yes |
 | `/api/v1/community/routes/` | GET | Query parameters: filter/sort | **200** with a paged or list-based shared route payload | Optional |
+| `/api/v1/community/routes/` | POST | JSON: `route_id` or `temporary_route_id`, `title`, `description` | **201** with the shared route; **400** for a missing title or if both or neither ID is provided; **403** if the user has not created, run, or saved the route; **404** if the route is not found; **409** if the route is already shared | Yes |
 | `/api/v1/community/routes/{shared_route_id}/` | GET | Shared route ID in URL | **200** with route details, review count, and rating summary | Optional |
 | `/api/v1/community/routes/{shared_route_id}/reviews/` | GET/POST | Rating and comment payload for POST | **200/201** with review data | Optional / Yes for POST |
 | `/api/v1/community/reviews/{review_id}/` | PATCH/DELETE | Review ID in URL | **200** with the updated/deleted review state | Yes |
@@ -462,6 +487,11 @@ Authorization: Token your-token
 - **Elevation:** The system samples each candidate route every 50 m, up to 200 points, and looks up elevation using Open-Meteo. It calculates total elevation gain and up to three main uphill sections, including each section’s start point in kilometers, length, and elevation gain.
 - **Traffic signals:** The system counts nodes tagged `highway=traffic_signals` along the route. A node is counted again if the route passes it more than once.
 - **Score:** `1.0 × elevation gain (m) + 10 × traffic signals + 5 × distance error (%)`. Lower scores are better. The system scores candidates within 15% of the target distance and returns the top three. The weights are currently fixed; LLM-based weight adjustment is planned for future tuning.
+- **Elevation edge cases (added after field testing):** The climb term in the score depends on whether the user wants to avoid hills or look for them.
+  - **Avoiding hills, start already on a slope:** Each route's relief is `(total gain + total loss) / 2`. The climb term is that relief minus the relief of the flattest candidate. Slope that no candidate can avoid is therefore not counted. If every candidate has at least 10 m of relief per km, the briefing adds a note: "The start is on a slope, so a fully flat route wasn't possible."
+  - **Looking for hills, flat area:** Hill amount = sustained uphill gain + 4 m for each flight of stairs (`highway=steps`) on the route, capped at 40 m per km. If every candidate has less than 5 m of hill per km, the climb term is set to 0, and the briefing adds a note: "There are hardly any hills nearby, so this route is mostly flat."
+  - **Climb order on loops:** If a loop's climbing is mostly in the second half, the route is reversed so the runner climbs first.
+  - **Noisy elevation data:** Spikes of more than 10 m that last up to three samples are replaced by linear interpolation before the gain is calculated.
 
 #### 4. LLM Briefing Pipeline
 
@@ -485,6 +515,21 @@ Authorization: Token your-token
 - **Route-run records:** Completed runs are stored with route ID, duration, distance, and optional group association so they can be displayed in the user’s profile or used to generate route rankings.
 - **Group ranking:** Group members are ranked by pace for completed distances above a threshold, and the system surfaces ranking results in the group detail screen.
 - **Community route ranking:** Shared routes are ranked by rating averages, review counts, and recency so the app can highlight higher-quality community routes.
+- **Run again:** A run history item or saved route can start navigation directly with the same route geometry, distance, route ID, and start name.
+
+#### 7. GPS/IMU Sensor Fusion (App, added after field testing)
+
+GPS alone was too slow and too noisy during real runs, so `RunFusion` combines GPS with the phone's motion sensors. The foreground service requests high-accuracy location every 1 s (500 ms at the fastest) and listens to two sensors:
+
+- **Step detector:** Each detected step moves the position forward by one stride. The speed is based on the steps in the last 5 seconds multiplied by the stride length.
+- **Rotation vector:** Gives the direction the phone is facing (yaw). When the step detector moves the position forward, it moves in this direction plus a learned heading offset.
+
+Each GPS fix corrects the predicted position with a one-dimensional Kalman update. The fix's accuracy squared is its measurement variance, and every predicted step adds uncertainty to the position.
+
+- **Fix filtering:** Fixes less accurate than 50 m are ignored. Fixes within 15 m are also used for calibration.
+- **Online calibration:** After every 50 m and 30 steps, the stride length is updated from the GPS distance (limited to 0.4–2.0 m). The heading offset is updated from the GPS bearing while the runner moves faster than 1.5 m/s.
+- **Outlier rejection:** GPS movements shorter than 1.5 m (standing still) and jumps faster than 8 m/s are not used for calibration or for GPS-based distance.
+- **Fallback:** The app uses GPS only if the device has no step detector, the `ACTIVITY_RECOGNITION` permission is denied, or the runner has moved 100 m with no detected steps.
 
 ---
 
@@ -523,6 +568,16 @@ Authorization: Token your-token
 │                                            
 └─── (Log-out / session expired) ─────► [ LoginScreen ]
 ```
+
+Additional flows added after field testing:
+
+- **Run again:** From the run history in `MyPage`, or from `SavedRouteDetail`, the "Run again" button goes directly to `RunNavigation` on the same route.
+- **Share:** From `RouteResultScreen`, the share button can open `ShareRouteDialog`, which posts the route to the community and then opens the shared route's detail screen. It can also open the Android share sheet with a Google Maps link. Users who are not logged in are asked to log in first.
+
+UI implementation rules from field testing:
+
+- **Keyboard:** The root layout consumes window insets and form screens apply `imePadding()`, so bottom action buttons stay visible above the keyboard. Text fields use a shared helper (`doneKeyboardOptions` / `hideKeyboardActions`) so that pressing Done hides the keyboard and clears focus.
+- **Map corners:** NaverMap must not be clipped with a rounded `Surface`, because this renders black on real devices. Rounded corners are drawn with a Canvas mask on top of the map.
 
 The Iteration 3 UI is no longer limited to route generation. It now includes a community tab, route sharing and reviews, group discovery and chat, board posts with moderation, saved-route management, and profile-based route and run history. The app is designed as a full route-planning + training-social flow centered around the route result screen and the My Page/community tab.
 
