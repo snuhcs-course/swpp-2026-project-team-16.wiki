@@ -10,6 +10,7 @@
 | v0.1.3 | 2026-10-09 | Updated Iteration 1 MVP scope to include point-to-point routes, POI search, and bilingual UI; revised latency specifications | SoonYoung Park |
 | v0.2.0 | 2026-10-21 | Iteration 2: added account management, elevation and traffic signal data, route scoring with up to three options, and route naming; added swipe-to-delete; updated scope, user stories, and latency specifications | Yewon Lee |
 | v0.3.0 | 2026-11-06 | Iteration 3: aligned requirements to the current release, including route sharing, reviews, community board, running groups, GPS run tracking, and profile/community workflows | Anton |
+| v0.3.1 | 2026-11-18 | “Continue with Google” now signs up new users directly (Acceptance 4) | Yewon Lee |
 
 ---
 
@@ -116,7 +117,7 @@ The user stories follow the Connextra format (`As a <role>, I want to <capabilit
   * **Given** a new user enters a username, a valid email address, and a password of at least eight characters twice,
   * **When** the user taps “Sign up,”
   * **Then** an account is created and the user is logged in. If the username or email is already in use, the app displays an error.
-  * **And** “Continue with Google” logs in an existing user with the same email address or opens the sign-up page with that email address filled in.
+  * **And** “Continue with Google” logs in an existing user with the same email address. If no account uses that email address, it creates an account from the Google profile and logs the user in, without opening the sign-up page.
   * **And** tapping “Log out” and confirming clears the session. If the session expires, the app returns the user to the log-in page.
 
 - **Acceptance 5 (for User 5 - Route Options):**

@@ -14,6 +14,7 @@
 | v0.3.0 | 2026-11-06 | Iteration 3: aligned the design document with implemented social/community features, run tracking, new API routes, and AI-assisted in-app insights | Anton |
 | v0.3.1 | 2026-11-18 | Added field-testing findings and the resulting design changes: GPS/IMU sensor fusion, elevation edge cases, localized place names, route sharing, run-again, and UI fixes | Yewon Lee |
 | v0.4.0 | 2026-11-18 | Iteration 4: run coaching (running style, run plan, run report, next-run recommendation), free runs, off-route detection and auto-pause, follow and user profiles, private groups and invites, push notifications, running calendar, weather briefing, route recommendation, challenges and quests, and Render deployment. Corrected the scoring section to describe preference-based weights and signalized-crossing counting from Seoul crosswalk data | Yewon Lee |
+| v0.4.1 | 2026-11-18 | Google sign-in now signs up new users instead of returning 404 | Yewon Lee |
 
 ---
 
@@ -274,7 +275,7 @@ It returns **400 Bad Request** if the username or password is missing, and **401
 
 #### Google Sign-In and Log-Out
 
-`POST /api/v1/auth/google/` accepts `{"credential": "<Google ID token>"}`. If an account with that email exists, it returns the same data as the log-in endpoint. It returns **401** for an invalid token, **404** if no account uses the email (the app then opens the sign-up screen), and **409** if multiple accounts use the email.
+`POST /api/v1/auth/google/` accepts `{"credential": "<Google ID token>"}`. If an account with that email exists, it returns **200** with the same data as the log-in endpoint. If no account uses the email, it signs the user up and returns **201** with the same data (Iteration 4). The new account has no password. Its username is the part of the email before `@` with invalid characters removed, and its nickname is the Google profile name. If either is already taken, a number is added (for example `runner2`). The endpoint returns **401** for an invalid token or an unverified email, and **409** if multiple accounts use the email.
 
 `POST /api/v1/auth/logout/` requires authentication, deletes the user’s token, and returns **200 OK**.
 
@@ -488,7 +489,7 @@ The Python `RunningRoute` dataclass contains the following fields:
 |---|---|---|---|---|
 | `/api/v1/auth/register/` | POST | JSON: `username`, `email`, `password` | **201** with user details and token; **400** for missing fields, invalid email, password under 8 characters, or an existing username/email | No |
 | `/api/v1/auth/login/` | POST | JSON: `username`, `password` | **200** with user details and token; **400** for missing fields; **401** for invalid credentials | No |
-| `/api/v1/auth/google/` | POST | JSON: `credential` (Google ID token) | **200** with user details and token; **401** for an invalid token; **404** if no account exists; **409** if multiple accounts use the email | No |
+| `/api/v1/auth/google/` | POST | JSON: `credential` (Google ID token) | **200** with user details and token; **201** after creating an account for a new email; **401** for an invalid token; **409** if multiple accounts use the email | No |
 | `/api/v1/auth/logout/` | POST | No body | **200**; deletes the user’s token | Yes |
 | `/api/v1/users/my_profile/` | GET | No body | **200** with the current user’s username, email, and profile metadata | Yes |
 | `/api/v1/users/my_profile/avatar/` | GET/POST | Avatar image upload or retrieval | **200** or **201** with avatar data; **401** if unauthenticated | Yes |
