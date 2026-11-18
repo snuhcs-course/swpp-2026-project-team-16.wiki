@@ -17,6 +17,7 @@
 | v0.4.1 | 2026-11-18 | Google sign-in now signs up new users instead of returning 404 | Yewon Lee |
 | v0.4.2 | 2026-11-18 | Merged the Distance and Destination guidance modes into one Route mode with an optional destination | Yewon Lee |
 | v0.4.3 | 2026-11-18 | Runs keep going when the run screen is closed; added the "Running" bar and moved route progress and off-route tracking to `RunViewModel` | Yewon Lee |
+| v0.4.4 | 2026-11-18 | Moved theme, language, and log out into Settings; moved the notification bell from My Page to the Calendar, Community, and Challenge tabs | Yewon Lee |
 
 ---
 
@@ -796,21 +797,24 @@ After login, the app opens on a five-tab bottom bar:
      │              │           │            │             │
      │              │           │            │             ├─ Profile card (follow counts), Running style
      │              │           │            │             ├─ Saved routes / Run history (Run again)
-     │              │           │            │             ├─ Group invites, Notifications, Settings
-     │              │           │            │             └─ Account deletion (Settings)
-     │              │           │            └─ Goals, Streak, Personal bests, Quest checklist
+     │              │           │            │             ├─ Group invites
+     │              │           │            │             └─ Settings (theme, language, push notifications,
+     │              │           │            │                          log out, account deletion)
+     │              │           │            └─ 🔔, Goals, Streak, Personal bests, Quest checklist
      │              │           └─ RouteInput (Free / Route with optional destination + goal text → RunPlanCard)
      │              │                 → RouteResult → RunNavigation (off-route banner, auto-pause, Pause / End, X to leave)
      │              │                 → RunReport (splits, coach comment, rating, next run)
-     │              └─ Shared routes (Recommended / Latest / Popular / Rating / Reviews, Following filter),
+     │              └─ 🔔, Shared routes (Recommended / Latest / Popular / Rating / Reviews, Following filter),
      │                 Groups (private, invites), Board → UserProfile (follow)
-     └─ Weather & fine-dust cards, monthly distance calendar, joined group runs
+     └─ 🔔, Weather & fine-dust cards, monthly distance calendar, joined group runs
 ```
 
 - The Run tab is a round lime button in the center of the bar. It has a green glow when it is selected. While a run is active, it opens the run screen instead of route input.
 - While a run is active and another screen is open, a "Running" bar above the bottom bar shows the distance and time and opens the run screen.
 - Calendar days are shaded by distance in four levels: under 5 km, 5–10 km, 10–20 km, and 20 km or more.
 - Tapping a push notification opens the related post, group, shared route, or profile.
+- 🔔 is the notification bell. It sits on the right of the Calendar, Community, and Challenge titles, shows the unread count, and opens Notifications. It is hidden when logged out, and the unread count is refreshed whenever one of these tabs opens.
+- My Page's top bar has only the Settings button. Theme, language, and log out are in Settings. The log-in screens and the guest My Page cannot open Settings, so they keep their own theme and language buttons.
 
 The Iteration 3 UI is no longer limited to route generation. It now includes a community tab, route sharing and reviews, group discovery and chat, board posts with moderation, saved-route management, and profile-based route and run history. The app is designed as a full route-planning + training-social flow centered around the route result screen and the My Page/community tab.
 
