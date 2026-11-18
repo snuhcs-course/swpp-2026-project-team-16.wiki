@@ -15,6 +15,7 @@
 | v0.3.1 | 2026-11-18 | Added field-testing findings and the resulting design changes: GPS/IMU sensor fusion, elevation edge cases, localized place names, route sharing, run-again, and UI fixes | Yewon Lee |
 | v0.4.0 | 2026-11-18 | Iteration 4: run coaching (running style, run plan, run report, next-run recommendation), free runs, off-route detection and auto-pause, follow and user profiles, private groups and invites, push notifications, running calendar, weather briefing, route recommendation, challenges and quests, and Render deployment. Corrected the scoring section to describe preference-based weights and signalized-crossing counting from Seoul crosswalk data | Yewon Lee |
 | v0.4.1 | 2026-11-18 | Google sign-in now signs up new users instead of returning 404 | Yewon Lee |
+| v0.4.2 | 2026-11-18 | Merged the Distance and Destination guidance modes into one Route mode with an optional destination | Yewon Lee |
 
 ---
 
@@ -194,7 +195,7 @@ Key lessons:
 #### 1. Features Tested and Results
 
 - **Run coaching:** Users set a running style (purpose, preferred run types, comfortable pace, runs per week). Before a run, they describe their goal in a sentence ("easy 5k after yesterday's race"). The LLM turns it into a plan with a run type, distance, and target pace band. After the run, the report compares each km split with the pace band, adds a coach comment, and recommends the next run.
-- **Guidance modes and free runs:** The run tab offers three modes: free run (no route), distance (loop from the start), and destination (start to end). A free run is recorded as a new route, so it can be saved, shared, and run again.
+- **Guidance modes and free runs:** The run tab offers two modes: free run (no route) and route. In route mode, the destination is optional: without one the app makes a loop from the start, and with one it makes a route from the start to the destination. A free run is recorded as a new route, so it can be saved, shared, and run again.
 - **Off-route detection and auto-pause:** During navigation, the app warns the runner when they leave the route and records how often and how long. Runs pause automatically when the runner stops and resume when they start moving again.
 - **Follow and user profiles:** Users can open other users' profiles, follow them, and filter shared routes, groups, and posts to people they follow. Nicknames must now be unique.
 - **Private groups and invites:** Groups can be private with a password. Members can invite mutual followers, and an invite lets the user join without the password.
@@ -668,7 +669,7 @@ Each GPS fix corrects the predicted position with a one-dimensional Kalman updat
 
 #### 9. Guidance Modes, Off-Route Detection, and Auto-Pause (Iteration 4)
 
-- **Guidance modes:** `FREE` (no route), `DISTANCE` (default, a loop from the start), and `DESTINATION` (start to end).
+- **Guidance modes:** `FREE` (no route) and `ROUTE` (default). In `ROUTE` mode, the destination is optional: if it is empty, the app requests a loop from the start; if it is selected, it sends `end_point` for a point-to-point route. Distance and Destination were separate modes at first, but they needed the same inputs except the optional destination, so they were merged.
 - **Free run:** The runner's trail (one point every ≥ 3 m) is uploaded as `path` when the run ends. The server simplifies it with Douglas–Peucker (5 m tolerance). For privacy, it trims 200 m from each end when the path is at least 1 km long. It then saves the trail as a route with `source="free"`. During a free run, a "return route" button builds a route back to the start.
 - **Off-route detection:** The runner's position is matched to the route within a window of 250 m ahead and 25 m behind the last matched point. The runner is off-route after staying more than 40 m from the route for 4 s, and back on route within 25 m. While off-route, the whole route is searched, so the runner can rejoin anywhere. Each off-route event and its duration are counted (not while paused), shown in a warning banner, and saved with the run.
 - **Auto-pause:** The run pauses when the speed stays at or below 0.5 km/h for 3 s and resumes when it stays at or above 1.0 km/h for 2 s. If the device gives no speed, it is estimated from fixes with accuracy within 20 m (capped at 12 m/s). Steps are ignored while paused.
@@ -793,7 +794,7 @@ After login, the app opens on a five-tab bottom bar:
      │              │           │            │             ├─ Group invites, Notifications, Settings
      │              │           │            │             └─ Account deletion (Settings)
      │              │           │            └─ Goals, Streak, Personal bests, Quest checklist
-     │              │           └─ RouteInput (Free / Distance / Destination + goal text → RunPlanCard)
+     │              │           └─ RouteInput (Free / Route with optional destination + goal text → RunPlanCard)
      │              │                 → RouteResult → RunNavigation (off-route banner, auto-pause)
      │              │                 → RunReport (splits, coach comment, rating, next run)
      │              └─ Shared routes (Recommended / Latest / Popular / Rating / Reviews, Following filter),
