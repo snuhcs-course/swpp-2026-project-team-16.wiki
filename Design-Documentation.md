@@ -13,6 +13,7 @@
 | v0.2.2 | 2026-10-23 | Added slope color rules (PR #19) and ground-truth findings for traffic signals and elevation (PR #22) | Yewon Lee |
 | v0.3.0 | 2026-11-06 | Iteration 3: aligned the design document with implemented social/community features, run tracking, new API routes, and AI-assisted in-app insights | Anton |
 | v0.3.1 | 2026-11-18 | Added field-testing findings and the resulting design changes: GPS/IMU sensor fusion, elevation edge cases, localized place names, route sharing, run-again, and UI fixes | Yewon Lee |
+| v0.4.0 | 2026-11-18 | Iteration 4: run coaching (running style, run plan, run report, next-run recommendation), free runs, off-route detection and auto-pause, follow and user profiles, private groups and invites, push notifications, running calendar, weather briefing, route recommendation, challenges and quests, and Render deployment. Corrected the scoring section to describe preference-based weights and signalized-crossing counting from Seoul crosswalk data | Yewon Lee |
 
 ---
 
@@ -34,8 +35,13 @@ RunTime uses a client-server architecture. The backend handles route generation,
   ├── 5. LLM Briefing (Google Gemini API)
   ├── 6. Place Search (TMAP POI API and place translation services)
   ├── 7. Accounts (registration, login, Google sign-in, logout, profile management)
-  ├── 8. Community & Social (shared routes, reviews, runs, groups, and board posts)
-  └── 9. Run Tracking (GPS and motion metrics, route summaries, group rankings)
+  ├── 8. Community & Social (shared routes, reviews, runs, groups, board posts, follow, invites)
+  ├── 9. Run Tracking (GPS and motion metrics, route summaries, group rankings)
+  ├── 10. Run Coach (running style, LLM run plan, run report, next-run recommendation)
+  ├── 11. Recommendation (personalized and popular sorting of shared routes)
+  ├── 12. Weather (Open-Meteo forecast and air quality briefing)
+  ├── 13. Challenges (distance goals, streaks, personal bests, lifetime quests)
+  └── 14. Notifications (in-app notification list and FCM push)
 ```
 
 ```mermaid
@@ -46,20 +52,22 @@ flowchart LR
 
     subgraph Backend["Backend"]
         Django["Django REST API"]
-        SQLite[("SQLite Database")]
-        Django <--> SQLite
+        DB[("PostgreSQL (Render) / SQLite (local)")]
+        Django <--> DB
     end
 
     subgraph ThirdParty["Third-Party APIs"]
         OSM["OpenStreetMap"]
         Overpass["Overpass API"]
-        OpenMeteo["Open-Meteo"]
+        OpenMeteo["Open-Meteo (elevation, forecast, air quality)"]
         TMAP["TMAP POI API"]
         Gemini["Google Gemini API"]
         Google["Google Sign-In"]
+        FCM["Firebase Cloud Messaging"]
     end
 
     Android <-->|"REST API"| Django
+    FCM -->|"push"| Android
 
     Django <--> OSM
     Django <--> Overpass
@@ -67,6 +75,7 @@ flowchart LR
     Django <--> TMAP
     Django <--> Gemini
     Django <--> Google
+    Django -->|"send"| FCM
 ```
 
 The app also uses Open-Elevation and Android location sensors to display route slopes, track runs, and synchronize run summaries with the user profile and social screens.
@@ -79,6 +88,8 @@ The app also uses Open-Elevation and Android location sensors to display route s
 - **TMAP POI integration:** TMAP provides place search suited to Korean locations. Route generation still runs on the OpenStreetMap walking network so the app can control waypoint placement and measure traffic signals and elevation on the same graph.
 - **Local street graph:** The Seoul walking graph is now maintained on the server and built via `python manage.py build_street_graph`, reducing dependency on volatile public map services and significantly improving generation speed.
 - **Iteration 3 growth:** The production workflow now includes route sharing, route reviews, run tracking, group-based activity, and community board interactions, so the backend supports both route planning and social training features.
+- **Iteration 4 growth:** The app now covers the whole training loop: plan a run, run it with guidance, review it, and get the next run. Social features (follow, invites, notifications) and daily-use features (calendar, weather, challenges) bring users back between runs.
+- **Deployment (Render):** The backend runs on Render as a gunicorn web service (1 worker, 4 threads, 120 s timeout) with a managed PostgreSQL database (`DATABASE_URL`, read with `dj-database-url`). WhiteNoise serves static files. The build script downloads the prebuilt Seoul street graph from a GitHub release, checks its SHA-256 hash, and unzips it, so the server does not need to build the graph itself. Secrets (Google, Gemini, TMAP, Firebase) are set as Render environment variables. The service deploys from the `iteration-4-demo` branch.
 
 ---
 
@@ -174,6 +185,36 @@ Key lessons:
 - More advanced route and training personalization using user preferences, pace history, and past route behavior.
 - Better route quality adjustment based on real user feedback and route review signals.
 - Additional mobile polish for navigation, moderation, and activity dashboards.
+
+---
+
+### Prototype Findings (Iteration 4)
+
+#### 1. Features Tested and Results
+
+- **Run coaching:** Users set a running style (purpose, preferred run types, comfortable pace, runs per week). Before a run, they describe their goal in a sentence ("easy 5k after yesterday's race"). The LLM turns it into a plan with a run type, distance, and target pace band. After the run, the report compares each km split with the pace band, adds a coach comment, and recommends the next run.
+- **Guidance modes and free runs:** The run tab offers three modes: free run (no route), distance (loop from the start), and destination (start to end). A free run is recorded as a new route, so it can be saved, shared, and run again.
+- **Off-route detection and auto-pause:** During navigation, the app warns the runner when they leave the route and records how often and how long. Runs pause automatically when the runner stops and resume when they start moving again.
+- **Follow and user profiles:** Users can open other users' profiles, follow them, and filter shared routes, groups, and posts to people they follow. Nicknames must now be unique.
+- **Private groups and invites:** Groups can be private with a password. Members can invite mutual followers, and an invite lets the user join without the password.
+- **Notifications:** Follows, group invites, joins, group messages, post likes and comments, and route reviews create in-app notifications and FCM push messages. Each type can be turned off. Users can delete their account.
+- **Calendar, weather, and challenges:** A calendar tab shows daily distance and joined group runs, with weather and fine-dust cards at the top. A challenge tab shows weekly and monthly distance goals, streaks, personal bests, and 24 lifetime quests.
+- **Route recommendation:** Shared routes can be sorted by a personalized "Recommended" score and by popularity. Post-run star ratings feed into the recommendation.
+- **Deployment:** The backend is deployed on Render, so the app can be tested on devices outside the local network.
+
+#### 2. Design Changes Based on Findings
+
+- **Selected distance wins over goal text (`97abe5f`):** The planned distance could come from the goal text or the LLM reply instead of the distance the user selected in the app. The selected distance now always takes priority, and the prompt tells the LLM that shorter distances in the text may describe intervals.
+- **Stuck in the off-route state (`97abe5f`):** When a runner rejoined the route behind the last matched point, the matcher only searched forward and kept reporting off-route. While off-route, the matcher now searches the whole route.
+- **Noisy GPS speed (`97abe5f`):** A single threshold for auto-pause flickered on and off. Auto-pause now uses hysteresis (pause at ≤ 0.5 km/h for 3 s, resume at ≥ 1.0 km/h for 2 s). Manual pause and auto-pause are tracked separately.
+- **Slow weather card (`eefb090`):** Waiting for a fresh location delayed the weather card. The app now shows the last saved briefing immediately, requests weather with the last known location, and refines it once the current location is available.
+- **Badges became quests (`7043c03`):** Badges are now lifetime quests that show progress toward each target, displayed as a checklist, so users can see what to aim for next. Seven quests and weekly-streak counting were added at the same time.
+
+#### 3. Planned Features for the Next Iteration
+
+- Collect ground-truth values for the eight evaluation routes and report traffic-light and elevation accuracy.
+- Instrumented UI tests for the main flows (route generation, run navigation, run report).
+- Use run reports and ratings to tune route scoring and recommendation weights.
 
 ---
 
@@ -351,9 +392,44 @@ The Iteration 3 backend serves social coordination and community-writing flows:
 
 **Response language:** The server picks the response language from the `language` query parameter first, then from the `Accept-Language` header, and otherwise uses Korean. The app adds `Accept-Language` to every request. Routes store both Korean (`start_name`, `end_name`) and English (`start_name_en`, `end_name_en`) place names. Saved-route, shared-route, group, and run responses return the names in the request language, and fall back to Korean when no English name exists. The `backfill_place_names` management command fills in English names for existing routes.
 
+#### Run Coaching APIs (Iteration 4)
+
+- `GET` / `PUT /api/v1/users/my_profile/running_style/` reads or updates the running style: `purpose` (`fitness`, `race`, `weight`), `run_types` (any of `recovery`, `easy`, `long`, `tempo`, `interval`), `comfortable_pace_s` (180–900 s/km), `weekly_runs` (1–7), and `note` (up to 200 characters).
+- `POST /api/v1/runs/plan/` takes `text` (the goal, up to 200 characters) and an optional `distance_m`. It returns a plan: `run_type`, `distance_m`, `pace_min_s`, `pace_max_s`, `intensity`, `route_preferences`, and `summary`. Login is optional; anonymous users get a default running style.
+- `POST /api/v1/runs/` now also accepts `path` (for free runs, instead of a route ID), `plan`, `splits` (up to 60 per-km durations), `off_route_count`, `off_route_seconds`, and `start_name`. It returns **201** with `{id, route_id, shared_route_id}`. Each run in `GET /api/v1/runs/` includes `source` (`generated` or `free`).
+- `GET /api/v1/runs/{run_id}/report/` returns the run report: distance, duration, average pace, splits with a status (`fast`, `slow`, `in_range`) and difference from the plan, off-route summary, the plan, a coach `comment`, and a `recommendation` for the next run (`rest_days`, `reason`, `plan`). The report is cached on the run and rebuilt when the request language changes.
+- `PATCH /api/v1/runs/{run_id}/` sets a post-run `rating` (1–5).
+
+#### Follow, Profile, and Invite APIs (Iteration 4)
+
+- `GET /api/v1/users/{username}/profile/` returns a public profile: nickname, status message, avatar, follower and following counts, `is_following`, and up to 20 of the user's shared routes, upcoming hosted groups, and non-anonymous posts.
+- `POST` / `DELETE /api/v1/users/{username}/follow/` follows or unfollows a user. Following yourself returns **400**.
+- `GET /api/v1/users/{username}/followers/` and `/following/` list users.
+- **Following filter:** `filter=following` on shared routes, groups, and board posts keeps only items by users the caller follows. Anonymous posts are excluded.
+- **Private groups:** `POST /api/v1/groups/` accepts `is_private` and a `password` (4–20 characters, stored hashed). Joining a private group requires the password unless the user has an invite. Non-members do not see the member list or ranking of a private group.
+- `GET` / `POST /api/v1/groups/{group_id}/invites/` lists the caller's mutual followers or invites one of them. Only members can invite, and only mutual followers can be invited.
+- `GET /api/v1/invites/` lists the caller's invites. `DELETE /api/v1/invites/{invite_id}/` declines one. To accept, the user joins the group with the normal membership endpoint, and the invite is removed.
+- **Unique nicknames:** A nickname cannot match another user's nickname or username (case-insensitive). Registration and profile updates return **400** if it is taken.
+- **Account deletion:** `DELETE /api/v1/users/my_profile/` with `{password}` deletes the account and everything it owns. Routes the user created are kept without an owner.
+
+#### Notification APIs (Iteration 4)
+
+- `GET /api/v1/notifications/` returns `unread_count` and the latest 50 notifications.
+- `POST /api/v1/notifications/read/` marks one notification (`id`) or all notifications as read.
+- `GET` / `PUT /api/v1/users/my_profile/notification_settings/` reads or updates on/off settings for each notification type. All types are on by default.
+- `POST` / `DELETE /api/v1/devices/` registers or removes an FCM device token.
+
+#### Weather, Challenge, and Recommendation APIs (Iteration 4)
+
+- `GET /api/v1/weather/?lat=&lng=` returns current weather (temperature, feels-like, humidity, wind, rain chance, condition), air quality (PM10, PM2.5, grade), and a running tip for each. It returns **503** if the forecast is unavailable.
+- `GET /api/v1/challenges/?tz=` returns distance goals and progress for the current week and month, the current and best streak, totals, personal bests, and quests. The time zone defaults to `Asia/Seoul`.
+- `PUT /api/v1/challenges/goals/` sets `weekly_goal_m` and `monthly_goal_m` (0–1,000,000).
+- `GET /api/v1/community/routes/` now supports `sort=recommended` and `sort=popular` in addition to `latest`, `rating`, and `reviews`. With `recommended`, optional `lat` and `lng` are used for distance, and each route includes `distance_from_me_m` and a `recommend_reason`.
+- The running calendar has no endpoint of its own. The app builds it from `GET /api/v1/runs/` and the user's groups.
+
 #### Authentication Token Specification
 
-The registration and login endpoints are public. Route generation accepts requests with or without authentication. The profile, saved-route, community, run, group, and board endpoints require authentication.
+The registration and login endpoints are public. Route generation, run plans, and weather accept requests with or without authentication. The profile, saved-route, community, run, group, board, follow, invite, notification, and challenge endpoints require authentication for writes and personal data.
 
 For authenticated requests, include the token in the HTTP header:
 
@@ -402,7 +478,7 @@ The Python `RunningRoute` dataclass contains the following fields:
 | briefing | String | Description or briefing for the generated route; cannot be empty. |
 | route | List of GeoJSONLineString | One or more route lines. |
 | is_shortest_path | Boolean | `true` when the end point cannot be reached within the requested distance and the shortest path is returned. |
-| traffic_light_count | Integer | Number of traffic signal nodes the route passes. |
+| traffic_light_count | Integer or null | Number of signalized crossing events on the route (see Key Algorithms §3); `null` when the route is outside the Seoul crosswalk data. |
 | elevation_gain_m | Integer or null | Total elevation gain; `null` if the lookup fails. |
 | score | Float or null | Route ranking score; lower scores are better. |
 
@@ -417,7 +493,7 @@ The Python `RunningRoute` dataclass contains the following fields:
 | `/api/v1/users/my_profile/` | GET | No body | **200** with the current user’s username, email, and profile metadata | Yes |
 | `/api/v1/users/my_profile/avatar/` | GET/POST | Avatar image upload or retrieval | **200** or **201** with avatar data; **401** if unauthenticated | Yes |
 | `/api/v1/users/{user_id}/avatar/` | GET | User ID in URL | **200** with the target user’s avatar metadata or fallback image | Optional |
-| `/api/v1/routes/generate/` | POST | JSON: `starting_point` (GeoJSON Point), optional `end_point` (GeoJSON Point), `distance` (integer, meters), `language` (`ko` or `en`), and optional names | **200** with the best route and up to three `options`; **400** for invalid input; **503** if the map server times out | Optional |
+| `/api/v1/routes/generate/` | POST | JSON: `starting_point` (GeoJSON Point), optional `end_point` (GeoJSON Point), `distance` (integer, meters), `language` (`ko` or `en`), optional `preferences` and `preference_text`, and optional names | **200** with the best route and up to three `options`; **400** for invalid input or conflicting preferences; **503** if the map server times out | Optional |
 | `/api/v1/elevations/` | POST | JSON list of coordinate pairs | **200** with elevation values in the request order; **400** for invalid coordinates; **503** if provider is unavailable | Optional |
 | `/api/v1/places/search/` | GET | Query parameters: `keyword`, `language` | **200** with the top TMAP POI search results | No |
 | `/api/v1/places/reverse/` | GET | Query parameters: `lat`, `lon` | **200** with reverse geocoded region or place data | No |
@@ -445,6 +521,24 @@ The Python `RunningRoute` dataclass contains the following fields:
 | `/api/v1/board/posts/{post_id}/comments/` | GET/POST | Post ID in URL; comment payload | **200/201** with comments list or created comment | Optional / Yes for POST |
 | `/api/v1/board/comments/{comment_id}/` | PATCH/DELETE | Comment ID in URL | **200** with updated/deleted comment state | Yes |
 | `/api/v1/board/comments/{comment_id}/report/` | POST | Comment ID in URL; `reason` payload | **200** with updated report status | Yes |
+| `/api/v1/users/my_profile/` | DELETE | JSON: `password` | **200**; deletes the account; **403** for a wrong password | Yes |
+| `/api/v1/users/my_profile/running_style/` | GET/PUT | PUT: `purpose`, `run_types`, `comfortable_pace_s`, `weekly_runs`, `note` | **200** with the running style; **400** for invalid values | Yes |
+| `/api/v1/runs/plan/` | POST | JSON: `text`, optional `distance_m` | **200** with the run plan; **400** for missing or long text | Optional |
+| `/api/v1/runs/{run_id}/` | PATCH | JSON: `rating` (1–5) | **200**; **400** for an invalid rating; **404** if not the caller's run | Yes |
+| `/api/v1/runs/{run_id}/report/` | GET | Run ID in URL | **200** with the run report; **404** if not the caller's run | Yes |
+| `/api/v1/users/{username}/profile/` | GET | Username in URL | **200** with the public profile; **404** for an unknown user | Optional |
+| `/api/v1/users/{username}/follow/` | POST/DELETE | Username in URL | **200** with follow counts; **400** for self-follow; **404** for an unknown user | Yes |
+| `/api/v1/users/{username}/followers/`, `/following/` | GET | Username in URL | **200** with a user list | Optional |
+| `/api/v1/groups/{group_id}/invites/` | GET/POST | POST: `username` | **200/201**; **403** if not a member or not a mutual follower; **400** if already a member or the group is closed | Yes |
+| `/api/v1/invites/` | GET | No body | **200** with the caller's invites | Yes |
+| `/api/v1/invites/{invite_id}/` | DELETE | Invite ID in URL | **200**; **404** if not the caller's invite | Yes |
+| `/api/v1/notifications/` | GET | No body | **200** with `unread_count` and items | Yes |
+| `/api/v1/notifications/read/` | POST | Optional `id` | **200** with `unread_count` | Yes |
+| `/api/v1/users/my_profile/notification_settings/` | GET/PUT | PUT: `{type: bool}` | **200** with settings; **400** for unknown types | Yes |
+| `/api/v1/devices/` | POST/DELETE | JSON: `token` | **201/200**; **400** for a missing or long token | Yes |
+| `/api/v1/weather/` | GET | Query parameters: `lat`, `lng` | **200** with the weather briefing; **400** for invalid coordinates; **503** if unavailable | No |
+| `/api/v1/challenges/` | GET | Query parameter: `tz` | **200** with goals, streak, personal bests, and quests | Yes |
+| `/api/v1/challenges/goals/` | PUT | JSON: `weekly_goal_m`, `monthly_goal_m` | **200**; **400** for invalid values | Yes |
 
 #### Generate-Route Request Example
 
@@ -462,7 +556,9 @@ Authorization: Token your-token
   },
   "end_point": null,
   "distance": 2500,
-  "language": "en"
+  "language": "en",
+  "preferences": ["few_signals"],
+  "preference_text": "Avoid big hills, I ran a race yesterday"
 }
 ```
 
@@ -485,8 +581,25 @@ Authorization: Token your-token
 #### 3. Route Features and Scoring
 
 - **Elevation:** The system samples each candidate route every 50 m, up to 200 points, and looks up elevation using Open-Meteo. It calculates total elevation gain and up to three main uphill sections, including each section’s start point in kilometers, length, and elevation gain.
-- **Traffic signals:** The system counts nodes tagged `highway=traffic_signals` along the route. A node is counted again if the route passes it more than once.
-- **Score:** `1.0 × elevation gain (m) + 10 × traffic signals + 5 × distance error (%)`. Lower scores are better. The system scores candidates within 15% of the target distance and returns the top three. The weights are currently fixed; LLM-based weight adjustment is planned for future tuning.
+- **Traffic signals (signalized crossing events):** OSM signal tags turned out to be incomplete (see Iteration 2 findings), so the system now uses Seoul's official crosswalk inventory instead. This is the Seoul Open Data Plaza dataset of intersections and crosswalks, filtered to about 13,500 crosswalks that have a pedestrian signal.
+  - **Matching:** The route and the crosswalks are projected to EPSG:5186 (meters). A crosswalk matches if the route passes within 15 m of it. A 100 m grid index keeps the lookup fast.
+  - **Counting:** Crosswalks with the same intersection ID that the route reaches within 30 m of each other count as one crossing event. If the route comes back to the same intersection later, it counts again.
+  - **Coverage:** If the route is not fully inside the Seoul boundary, the count is `null` ("unknown") instead of 0. A `null` count adds nothing to the score.
+- **Score:** `w_climb × climb (m) + w_signal × signalized crossings + w_distance × distance error (%)`, with default weights 1.0, 10, and 5. Lower scores are better. The system scores candidates within 15% of the target distance and returns the top three. The climb term follows the elevation edge-case rules below.
+- **Preference weights:** `POST /api/v1/routes/generate/` accepts `preferences` (a list of options) and `preference_text` (free text, up to 200 characters). Each default weight is multiplied by a multiplier:
+
+  | Option | Multiplier |
+  |---|---|
+  | `flat` | climb × 3 |
+  | `hills` | climb × −1 (prefers climbing) |
+  | `few_signals` | signals × 3 |
+  | `exact_distance` | distance × 3 |
+
+  - `flat` and `hills` cannot be selected together (**400**).
+  - If `preference_text` is given, Gemini reads it together with the selected options and returns the three multipliers as JSON (8 s timeout, no retry). The values are clamped to these ranges: climb −2 to 3, signals 0 to 3, distance 0.5 to 3.
+  - If the LLM fails or returns invalid JSON, the multipliers from the selected options are used.
+  - The multipliers are resolved in parallel with candidate generation.
+  - The run plan's `route_preferences` (Key Algorithms §8) are sent as `preferences`.
 - **Elevation edge cases (added after field testing):** The climb term in the score depends on whether the user wants to avoid hills or look for them.
   - **Avoiding hills, start already on a slope:** Each route's relief is `(total gain + total loss) / 2`. The climb term is that relief minus the relief of the flattest candidate. Slope that no candidate can avoid is therefore not counted. If every candidate has at least 10 m of relief per km, the briefing adds a note: "The start is on a slope, so a fully flat route wasn't possible."
   - **Looking for hills, flat area:** Hill amount = sustained uphill gain + 4 m for each flight of stairs (`highway=steps`) on the route, capped at 40 m per km. If every candidate has less than 5 m of hill per km, the climb term is set to 0, and the briefing adds a note: "There are hardly any hills nearby, so this route is mostly flat."
@@ -530,6 +643,94 @@ Each GPS fix corrects the predicted position with a one-dimensional Kalman updat
 - **Online calibration:** After every 50 m and 30 steps, the stride length is updated from the GPS distance (limited to 0.4–2.0 m). The heading offset is updated from the GPS bearing while the runner moves faster than 1.5 m/s.
 - **Outlier rejection:** GPS movements shorter than 1.5 m (standing still) and jumps faster than 8 m/s are not used for calibration or for GPS-based distance.
 - **Fallback:** The app uses GPS only if the device has no step detector, the `ACTIVITY_RECOGNITION` permission is denied, or the runner has moved 100 m with no detected steps.
+
+#### 8. Run Plan and Coaching (Iteration 4)
+
+- **Run plan:** Gemini reads the goal text with the user's running style and returns the run type, distance, any explicit pace, route preferences, intensity, and a summary (10 s timeout, no retry). The pace band is the comfortable pace (default 6:30/km) plus an offset for the run type, limited to 3:00–15:00/km:
+
+  | Run type | Pace band (relative to comfortable pace) |
+  |---|---|
+  | recovery | +20 to +50 s/km |
+  | easy | −10 to +20 s/km |
+  | long | 0 to +30 s/km |
+  | tempo | −60 to −30 s/km |
+  | interval | −90 to −60 s/km |
+
+  If the goal names a pace, the band is that pace ±10 s. The distance selected in the app always overrides the LLM. Recovery runs default to the `flat` route preference. The plan's route preferences are passed to route generation.
+- **Fallback:** If the LLM fails, keywords pick the run type (recovery > interval > tempo > long, otherwise easy), and a regex reads the distance (`5km`, `5k`, `5킬로`).
+- **Run report:** The app records a timestamp every 1 km. Each split (and a final partial split of at least 200 m) is marked `fast`, `slow`, or `in_range` against the pace band. Gemini writes a 2–3 sentence coach comment. A template is used if the LLM fails.
+- **Next-run recommendation:** Gemini gets the running style, the plan, this run, and up to 10 runs from the last 14 days, and returns the next run type, distance (1–42 km), rest days (0–3), and a reason. If it fails, these rules are used:
+  - After a tempo, interval, or long run: a recovery run of min(0.8 × distance, 5 km) after 1 rest day.
+  - After a recovery run: an easy run 1 km longer.
+  - Otherwise: a tempo run if the style includes tempo, or else an easy run of 1.1 × distance.
+- From the report, "Make a route for this run" generates a route for the recommended plan.
+
+#### 9. Guidance Modes, Off-Route Detection, and Auto-Pause (Iteration 4)
+
+- **Guidance modes:** `FREE` (no route), `DISTANCE` (default, a loop from the start), and `DESTINATION` (start to end).
+- **Free run:** The runner's trail (one point every ≥ 3 m) is uploaded as `path` when the run ends. The server simplifies it with Douglas–Peucker (5 m tolerance). For privacy, it trims 200 m from each end when the path is at least 1 km long. It then saves the trail as a route with `source="free"`. During a free run, a "return route" button builds a route back to the start.
+- **Off-route detection:** The runner's position is matched to the route within a window of 250 m ahead and 25 m behind the last matched point. The runner is off-route after staying more than 40 m from the route for 4 s, and back on route within 25 m. While off-route, the whole route is searched, so the runner can rejoin anywhere. Each off-route event and its duration are counted (not while paused), shown in a warning banner, and saved with the run.
+- **Auto-pause:** The run pauses when the speed stays at or below 0.5 km/h for 3 s and resumes when it stays at or above 1.0 km/h for 2 s. If the device gives no speed, it is estimated from fixes with accuracy within 20 m (capped at 12 m/s). Steps are ignored while paused.
+- **Navigation camera:** Zoom 18.5, tilt 45°, rotated to the runner's heading.
+
+#### 10. Route Recommendation (Iteration 4)
+
+The `recommended` sort scores each shared route as a weighted average of the factors that can be computed:
+
+| Factor | Weight | Value (0–1) |
+|---|---|---|
+| Rating | 0.35 | (Bayesian average − 1) / 4, with a prior of 3.5 stars worth 3 reviews |
+| Popularity | 0.20 | log(1 + p) / log(1 + max p), where p = runs in the last 30 days + 2 × reviews |
+| Nearby | 0.25 | exp(−d / 3 km), where d is the distance from the user's location, or from the average start of their past runs |
+| Fit | 0.20 | Gaussian of the route length around the user's preferred distance (spread at least 1.5 km) |
+
+- The preferred distance comes from routes the user ran or reviewed. Each route counts with weight max(0, rating − 2), or 1 if unrated, so runs rated 1–2 stars are ignored.
+- The score is multiplied by 0.85 for routes the user has already run and by 0.7 for routes the user shared.
+- The reason shown to the user comes from the factor that contributed the most.
+- The `popular` sort orders by runs in the last 30 days + 2 × reviews, then total runs, then share date.
+
+#### 11. Weather Briefing (Iteration 4)
+
+- The server calls the Open-Meteo forecast and air-quality APIs in parallel (6 s timeout). If only air quality fails, the weather part is still returned. Results are cached for 10 minutes on a 0.05° grid.
+- **Rain chance:** The highest hourly precipitation probability in the next 6 hours.
+- **Fine-dust grade:** The worse of the PM10 and PM2.5 grades:
+
+  | Grade | PM10 (µg/m³) | PM2.5 (µg/m³) |
+  |---|---|---|
+  | Good | ≤ 30 | ≤ 15 |
+  | Moderate | ≤ 80 | ≤ 35 |
+  | Bad | ≤ 150 | ≤ 75 |
+  | Very bad | above | above |
+
+- **Running tip:** The first rule that matches:
+  1. Thunder.
+  2. Rain or snow, or a rain chance of at least 60%.
+  3. Feels-like temperature of 30 °C or more.
+  4. Feels-like temperature of 0 °C or less.
+  5. Wind of 8 m/s or more.
+  6. Otherwise: good running weather.
+- **App caching:** The app keeps the last briefing for up to 3 hours and shows it immediately on launch. It skips a refresh if the last one was under 10 minutes ago and within 0.02°. If no location is available, it uses central Seoul.
+
+#### 12. Challenges and Quests (Iteration 4)
+
+- **Goals:** Weekly and monthly distance goals. Weeks start on Sunday, and the user's time zone is used.
+- **Streak:** Consecutive days with at least one run. The current streak resets if the last run was more than one day ago.
+- **Personal bests:** Longest run, fastest average pace (runs of at least 1 km), fastest 1 km split, fastest 5 consecutive splits (5 km), and best week. Each has a value and a date.
+- **Lifetime quests (24):** Each shows its progress, target, and the date it was first reached.
+  - Run count: 1, 10, 50, 100 runs.
+  - Total distance: 10, 50, 100, 300 km.
+  - Single run: 5 km, 10 km, half marathon.
+  - Daily streak: 3, 7, 30 days.
+  - Weekly streak: 4, 12 weeks.
+  - Time of day: early bird (finished before 7:00), night owl (finished at 21:00 or later).
+  - Group runs: 1, 5.
+  - Other: one free run, 5 different routes, one shared route, weekly goal met once.
+
+#### 13. Notifications (Iteration 4)
+
+- **Types:** `follow`, `group_invite`, `group_join` (to the host), `group_message` (to the other members), `post_like`, `post_comment`, and `route_review`. No notification is created for actions on your own content.
+- **Delivery:** Every notification is saved for the in-app list. A push is sent only if the recipient has that type turned on. Pushes use FCM HTTP v1 with a service account (`FIREBASE_CREDENTIALS`). They are sent in a background thread after the database transaction commits, as data-only, high-priority messages.
+- **Device tokens:** Push text uses the language stored with each device token. Tokens that FCM reports as unregistered are deleted.
 
 ---
 
@@ -578,6 +779,30 @@ UI implementation rules from field testing:
 
 - **Keyboard:** The root layout consumes window insets and form screens apply `imePadding()`, so bottom action buttons stay visible above the keyboard. Text fields use a shared helper (`doneKeyboardOptions` / `hideKeyboardActions`) so that pressing Done hides the keyboard and clears focus.
 - **Map corners:** NaverMap must not be clipped with a rounded `Surface`, because this renders black on real devices. Rounded corners are drawn with a Canvas mask on top of the map.
+
+#### Iteration 4 Navigation
+
+After login, the app opens on a five-tab bottom bar:
+
+```text
+[ Calendar ]  [ Community ]  ( Run )  [ Challenge ]  [ My Page ]
+     │              │           │            │             │
+     │              │           │            │             ├─ Profile card (follow counts), Running style
+     │              │           │            │             ├─ Saved routes / Run history (Run again)
+     │              │           │            │             ├─ Group invites, Notifications, Settings
+     │              │           │            │             └─ Account deletion (Settings)
+     │              │           │            └─ Goals, Streak, Personal bests, Quest checklist
+     │              │           └─ RouteInput (Free / Distance / Destination + goal text → RunPlanCard)
+     │              │                 → RouteResult → RunNavigation (off-route banner, auto-pause)
+     │              │                 → RunReport (splits, coach comment, rating, next run)
+     │              └─ Shared routes (Recommended / Latest / Popular / Rating / Reviews, Following filter),
+     │                 Groups (private, invites), Board → UserProfile (follow)
+     └─ Weather & fine-dust cards, monthly distance calendar, joined group runs
+```
+
+- The Run tab is a round lime button in the center of the bar. It has a green glow when it is selected.
+- Calendar days are shaded by distance in four levels: under 5 km, 5–10 km, 10–20 km, and 20 km or more.
+- Tapping a push notification opens the related post, group, shared route, or profile.
 
 The Iteration 3 UI is no longer limited to route generation. It now includes a community tab, route sharing and reviews, group discovery and chat, board posts with moderation, saved-route management, and profile-based route and run history. The app is designed as a full route-planning + training-social flow centered around the route result screen and the My Page/community tab.
 
