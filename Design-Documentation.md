@@ -18,6 +18,7 @@
 | v0.4.2 | 2026-11-18 | Merged the Distance and Destination guidance modes into one Route mode with an optional destination | Yewon Lee |
 | v0.4.3 | 2026-11-18 | Runs keep going when the run screen is closed; added the "Running" bar and moved route progress and off-route tracking to `RunViewModel` | Yewon Lee |
 | v0.4.4 | 2026-11-18 | Moved theme, language, and log out into Settings; moved the notification bell from My Page to the Calendar, Community, and Challenge tabs | Yewon Lee |
+| v0.5.0 | 2026-11-20 | Updated to the current `iteration-4-demo`: pace maker (pace range, pace sections, slow/fast alerts), voice guidance, GPS-accuracy-aware off-route detection, U-turn guidance, new auto-pause timing, Google Places for English place search, and consent-based telemetry with a staff dashboard. Fixed the place search parameter (`q`) | Yewon Lee |
 
 ---
 
@@ -37,15 +38,16 @@ RunTime uses a client-server architecture. The backend handles route generation,
   ├── 3. Route Features (Open-Meteo elevation, traffic signal counts, slope analysis)
   ├── 4. Scoring (rank candidates and return up to 3 options)
   ├── 5. LLM Briefing (Google Gemini API)
-  ├── 6. Place Search (TMAP POI API and place translation services)
+  ├── 6. Place Search (TMAP POI API for Korean, Google Places API for English, place translation)
   ├── 7. Accounts (registration, login, Google sign-in, logout, profile management)
   ├── 8. Community & Social (shared routes, reviews, runs, groups, board posts, follow, invites)
   ├── 9. Run Tracking (GPS and motion metrics, route summaries, group rankings)
-  ├── 10. Run Coach (running style, LLM run plan, run report, next-run recommendation)
+  ├── 10. Run Coach (running style, LLM run plan with pace sections, run report, next-run recommendation)
   ├── 11. Recommendation (personalized and popular sorting of shared routes)
   ├── 12. Weather (Open-Meteo forecast and air quality briefing)
   ├── 13. Challenges (distance goals, streaks, personal bests, lifetime quests)
-  └── 14. Notifications (in-app notification list and FCM push)
+  ├── 14. Notifications (in-app notification list and FCM push)
+  └── 15. Telemetry (opt-in anonymous app events and a staff-only dashboard)
 ```
 
 ```mermaid
@@ -65,6 +67,7 @@ flowchart LR
         Overpass["Overpass API"]
         OpenMeteo["Open-Meteo (elevation, forecast, air quality)"]
         TMAP["TMAP POI API"]
+        Places["Google Places API (New)"]
         Gemini["Google Gemini API"]
         Google["Google Sign-In"]
         FCM["Firebase Cloud Messaging"]
@@ -77,23 +80,25 @@ flowchart LR
     Django <--> Overpass
     Django <--> OpenMeteo
     Django <--> TMAP
+    Django <--> Places
     Django <--> Gemini
     Django <--> Google
     Django -->|"send"| FCM
 ```
 
-The app also uses Open-Elevation and Android location sensors to display route slopes, track runs, and synchronize run summaries with the user profile and social screens.
+The app also uses Open-Elevation and Android location sensors to display route slopes, track runs, and synchronize run summaries with the user profile and social screens. Voice guidance during a run uses Android's on-device `TextToSpeech`, so it needs no server call.
 
 #### Architectural Rationale
 
 - **Client-server architecture:** The backend handles geometric sampling, OSM data processing, AI calls, social data persistence, and run metrics. This keeps the mobile app focused on map interaction and UX.
 - **REST API:** A request-response model fits the workflow: user input is sent to the server, which returns route options, saved route lists, community data, and run summaries.
 - **Django backend:** Django provides the ORM, token authentication, model interoperability, and view structure needed for users, routes, groups, board posts, and community activity.
+- **Place search by language:** Korean searches use TMAP, which suits Korean locations. English searches use the Google Places API, which returns English and Korean names directly. Before this, English results were translated by Gemini in the request path, which took 4–8 seconds.
 - **TMAP POI integration:** TMAP provides place search suited to Korean locations. Route generation still runs on the OpenStreetMap walking network so the app can control waypoint placement and measure traffic signals and elevation on the same graph.
 - **Local street graph:** The Seoul walking graph is now maintained on the server and built via `python manage.py build_street_graph`, reducing dependency on volatile public map services and significantly improving generation speed.
 - **Iteration 3 growth:** The production workflow now includes route sharing, route reviews, run tracking, group-based activity, and community board interactions, so the backend supports both route planning and social training features.
 - **Iteration 4 growth:** The app now covers the whole training loop: plan a run, run it with guidance, review it, and get the next run. Social features (follow, invites, notifications) and daily-use features (calendar, weather, challenges) bring users back between runs.
-- **Deployment (Render):** The backend runs on Render as a gunicorn web service (1 worker, 4 threads, 120 s timeout) with a managed PostgreSQL database (`DATABASE_URL`, read with `dj-database-url`). WhiteNoise serves static files. The build script downloads the prebuilt Seoul street graph from a GitHub release, checks its SHA-256 hash, and unzips it, so the server does not need to build the graph itself. Secrets (Google, Gemini, TMAP, Firebase) are set as Render environment variables. The service deploys from the `iteration-4-demo` branch.
+- **Deployment (Render):** The backend runs on Render as a gunicorn web service (1 worker, 4 threads, 120 s timeout) with a managed PostgreSQL database (`DATABASE_URL`, read with `dj-database-url`). WhiteNoise serves static files. The build script downloads the prebuilt Seoul street graph from a GitHub release, checks its SHA-256 hash, and unzips it, so the server does not need to build the graph itself. Secrets (Google, Google Places, Gemini, TMAP, Firebase) are set as Render environment variables. The service deploys from the `iteration-4-demo` branch.
 
 ---
 
@@ -196,7 +201,9 @@ Key lessons:
 
 #### 1. Features Tested and Results
 
-- **Run coaching:** Users set a running style (purpose, preferred run types, comfortable pace, runs per week). Before a run, they describe their goal in a sentence ("easy 5k after yesterday's race"). The LLM turns it into a plan with a run type, distance, and target pace band. After the run, the report compares each km split with the pace band, adds a coach comment, and recommends the next run.
+- **Run coaching:** Users set a running style (purpose, preferred run types, comfortable pace, runs per week). Before a run, they describe their goal in a sentence ("easy 5k after yesterday's race"). The LLM turns it into a plan with a distance, a target pace band, and optional pace sections. After the run, the report compares each km split with the pace band of its section, adds a coach comment, and recommends the next run.
+- **Pace maker and voice guidance:** Route input has an optional pace maker: a target pace range (2:00–10:00 /km in 10-second steps) and switches for slow and fast alerts. The goal text can describe different paces for parts of the run ("last 1 km at 5:00"), which become editable pace sections. During a run, the app speaks pace alerts, turns (including U-turns), leaving and rejoining the route, upcoming uphill sections, the finish, and a summary at every kilometer. Free runs can use pace alerts without a route plan.
+- **Telemetry:** On first entering the route screen, the app asks once whether to share anonymous usage events. If the user allows it, the app sends the outcome and duration of route generation, place search, sign-in, pace plans, runs, and run reports, plus app crashes. Staff view the results on a dashboard. Users can turn it off in Settings.
 - **Guidance modes and free runs:** The run tab offers two modes: free run (no route) and route. In route mode, the destination is optional: without one the app makes a loop from the start, and with one it makes a route from the start to the destination. A free run is recorded as a new route, so it can be saved, shared, and run again.
 - **Off-route detection and auto-pause:** During navigation, the app warns the runner when they leave the route and records how often and how long. Runs pause automatically when the runner stops and resume when they start moving again.
 - **Follow and user profiles:** Users can open other users' profiles, follow them, and filter shared routes, groups, and posts to people they follow. Nicknames must now be unique.
@@ -212,6 +219,11 @@ Key lessons:
 - **Stuck in the off-route state (`97abe5f`):** When a runner rejoined the route behind the last matched point, the matcher only searched forward and kept reporting off-route. While off-route, the matcher now searches the whole route.
 - **Noisy GPS speed (`97abe5f`):** A single threshold for auto-pause flickered on and off. Auto-pause now uses hysteresis (pause at ≤ 0.5 km/h for 3 s, resume at ≥ 1.0 km/h for 2 s). Manual pause and auto-pause are tracked separately.
 - **Slow weather card (`eefb090`):** Waiting for a fresh location delayed the weather card. The app now shows the last saved briefing immediately, requests weather with the last known location, and refines it once the current location is available.
+- **False off-route warnings (`1961a55`):** In a physical-device run, imprecise GPS fixes landed more than 40 m from the route while the runner was still on it. The off-route and rejoin thresholds now widen with the reported GPS accuracy, and fixes less accurate than 60 m do not change the off-route state.
+- **Slow-pace alerts while stopped (`1961a55`):** Waiting at a crossing or walking triggered "too slow" alerts. A slow alert now also needs a speed of at least 3 km/h, and each of the slow and fast alerts plays at most once per pace section.
+- **Run type labels the runner did not ask for (`1961a55`):** The plan and report showed labels such as "Easy Run" that the LLM had guessed from distance or pace. The run type is now internal, the labels were removed from the UI, and the prompt tells the LLM not to name a run type the runner did not use.
+- **Auto-pause too slow to react (`1961a55`):** Auto-pause now starts after 2 seconds (instead of 3) at or below 0.5 km/h.
+- **Slow English place search (`76e92c4`):** English autocomplete took 4–8 seconds because Gemini translated every TMAP result. English search and the current-location lookup now use the Google Places API (about 0.3–0.5 s). Korean still uses TMAP.
 - **Badges became quests (`7043c03`):** Badges are now lifetime quests that show progress toward each target, displayed as a checklist, so users can see what to aim for next. Seven quests and weekly-streak counting were added at the same time.
 
 #### 3. Planned Features for the Next Iteration
@@ -219,6 +231,10 @@ Key lessons:
 - Collect ground-truth values for the eight evaluation routes and report traffic-light and elevation accuracy.
 - Instrumented UI tests for the main flows (route generation, run navigation, run report).
 - Use run reports and ratings to tune route scoring and recommendation weights.
+- Check voice cues, pace alerts, and U-turn guidance in more physical-device runs.
+- Move the route and uphill voice cues into the tracking service. They are computed on the run screen, so they stop when the runner leaves the run screen during a run.
+- Compare telemetry results with the initial targets (task success: route generation 90%, place search 85%, pace plans 90%, run reports 85%; average latency: 30 s, 3 s, 10 s, and 10 s) and revise the targets.
+- AI coaching advice at each kilometer, which was deferred in favor of rule-based voice guidance.
 
 ---
 
@@ -399,7 +415,8 @@ The Iteration 3 backend serves social coordination and community-writing flows:
 #### Run Coaching APIs (Iteration 4)
 
 - `GET` / `PUT /api/v1/users/my_profile/running_style/` reads or updates the running style: `purpose` (`fitness`, `race`, `weight`), `run_types` (any of `recovery`, `easy`, `long`, `tempo`, `interval`), `comfortable_pace_s` (180–900 s/km), `weekly_runs` (1–7), and `note` (up to 200 characters).
-- `POST /api/v1/runs/plan/` takes `text` (the goal, up to 200 characters) and an optional `distance_m`. It returns a plan: `run_type`, `distance_m`, `pace_min_s`, `pace_max_s`, `intensity`, `route_preferences`, and `summary`. Login is optional; anonymous users get a default running style.
+- `POST /api/v1/runs/plan/` takes `text` (the goal, up to 200 characters), an optional `distance_m`, an optional target pace range (`pace_min_s` and `pace_max_s`, both or neither, 120–900 s/km), and optional `alert_on_slow` and `alert_on_fast` booleans. It returns a plan: `run_type`, `distance_m`, `pace_min_s`, `pace_max_s`, `intensity`, `route_preferences`, `summary`, `alert_on_slow`, `alert_on_fast`, and `pace_segments` (up to 12 non-overlapping `{start_m, end_m, pace_min_s, pace_max_s}`). A pace range in the request is kept unchanged. Login is optional; anonymous users get a default running style.
+- `POST /api/v1/runs/` accepts the edited plan, including `pace_segments`, and checks that the sections fit inside the plan's distance and do not overlap.
 - `POST /api/v1/runs/` now also accepts `path` (for free runs, instead of a route ID), `plan`, `splits` (up to 60 per-km durations), `off_route_count`, `off_route_seconds`, and `start_name`. It returns **201** with `{id, route_id, shared_route_id}`. Each run in `GET /api/v1/runs/` includes `source` (`generated` or `free`).
 - `GET /api/v1/runs/{run_id}/report/` returns the run report: distance, duration, average pace, splits with a status (`fast`, `slow`, `in_range`) and difference from the plan, off-route summary, the plan, a coach `comment`, and a `recommendation` for the next run (`rest_days`, `reason`, `plan`). The report is cached on the run and rebuilt when the request language changes.
 - `PATCH /api/v1/runs/{run_id}/` sets a post-run `rating` (1–5).
@@ -431,9 +448,18 @@ The Iteration 3 backend serves social coordination and community-writing flows:
 - `GET /api/v1/community/routes/` now supports `sort=recommended` and `sort=popular` in addition to `latest`, `rating`, and `reviews`. With `recommended`, optional `lat` and `lng` are used for distance, and each route includes `distance_from_me_m` and a `recommend_reason`.
 - The running calendar has no endpoint of its own. The app builds it from `GET /api/v1/runs/` and the user's groups.
 
+#### Telemetry APIs (Iteration 4)
+
+- `POST /api/v1/telemetry/events/` accepts a batch of up to 25 events and returns **202** with `{"accepted": <count>}`. Each event has only `event_name`, `outcome`, optional `duration_ms` (0–600,000), optional `failure_category`, and `app_version`. Unknown keys are rejected, the body is limited to 16 KB, and the endpoint allows 20 requests per minute. Events are not linked to a user, even when the request has a login token.
+  - `event_name`: `route_generation`, `place_search`, `authentication`, `pace_plan`, `run_session`, `run_report`, or `app_crash`.
+  - `outcome`: `started`, `succeeded`, or `failed` for operations; `started`, `completed`, or `failed` for runs; `crashed` for crashes.
+  - `failure_category` (only for failed or crashed events): `network`, `server`, `validation`, `no_results`, `permission`, or `unknown`.
+- `GET /telemetry/dashboard/` is a staff-only web page (Django login with `is_staff`). It shows task outcomes, failure categories, latency, and crash counts by app version. The app's login token does not give access.
+- `python manage.py purge_telemetry_events --days 90` deletes events older than 90 days.
+
 #### Authentication Token Specification
 
-The registration and login endpoints are public. Route generation, run plans, and weather accept requests with or without authentication. The profile, saved-route, community, run, group, board, follow, invite, notification, and challenge endpoints require authentication for writes and personal data.
+The registration and login endpoints are public. Route generation, run plans, and weather accept requests with or without authentication. The telemetry endpoint ignores authentication. The profile, saved-route, community, run, group, board, follow, invite, notification, and challenge endpoints require authentication for writes and personal data.
 
 For authenticated requests, include the token in the HTTP header:
 
@@ -499,8 +525,8 @@ The Python `RunningRoute` dataclass contains the following fields:
 | `/api/v1/users/{user_id}/avatar/` | GET | User ID in URL | **200** with the target user’s avatar metadata or fallback image | Optional |
 | `/api/v1/routes/generate/` | POST | JSON: `starting_point` (GeoJSON Point), optional `end_point` (GeoJSON Point), `distance` (integer, meters), `language` (`ko` or `en`), optional `preferences` and `preference_text`, and optional names | **200** with the best route and up to three `options`; **400** for invalid input or conflicting preferences; **503** if the map server times out | Optional |
 | `/api/v1/elevations/` | POST | JSON list of coordinate pairs | **200** with elevation values in the request order; **400** for invalid coordinates; **503** if provider is unavailable | Optional |
-| `/api/v1/places/search/` | GET | Query parameters: `keyword`, `language` | **200** with the top TMAP POI search results | No |
-| `/api/v1/places/reverse/` | GET | Query parameters: `lat`, `lon` | **200** with reverse geocoded region or place data | No |
+| `/api/v1/places/search/` | GET | Query parameters: `q`, `language` | **200** with the top results: TMAP POI for Korean, Google Places for English (TMAP and Gemini as a fallback) | No |
+| `/api/v1/places/reverse/` | GET | Query parameters: `lat`, `lon` | **200** with the nearest place; Google Places for English, TMAP for Korean | No |
 | `/api/v1/places/translate/` | GET | Query parameters: `name`, `address`, `language` | **200** with the translated name and address; **400** for a missing or too long name | Optional |
 | `/api/v1/routes/saved/` | GET | No body | **200** with an array of saved routes | Yes |
 | `/api/v1/routes/saved/` | POST | JSON with `route_id` or `temporary_route_id`, and optional `name` | **201** with a success message and new `route_id`; **400** if neither ID is provided; **404** if the route is not found | Yes |
@@ -527,7 +553,7 @@ The Python `RunningRoute` dataclass contains the following fields:
 | `/api/v1/board/comments/{comment_id}/report/` | POST | Comment ID in URL; `reason` payload | **200** with updated report status | Yes |
 | `/api/v1/users/my_profile/` | DELETE | JSON: `password` | **200**; deletes the account; **403** for a wrong password | Yes |
 | `/api/v1/users/my_profile/running_style/` | GET/PUT | PUT: `purpose`, `run_types`, `comfortable_pace_s`, `weekly_runs`, `note` | **200** with the running style; **400** for invalid values | Yes |
-| `/api/v1/runs/plan/` | POST | JSON: `text`, optional `distance_m` | **200** with the run plan; **400** for missing or long text | Optional |
+| `/api/v1/runs/plan/` | POST | JSON: `text`, optional `distance_m`, `pace_min_s`, `pace_max_s`, `alert_on_slow`, `alert_on_fast` | **200** with the run plan and `pace_segments`; **400** for missing or long text, an invalid pace range, or non-boolean alert settings | Optional |
 | `/api/v1/runs/{run_id}/` | PATCH | JSON: `rating` (1–5) | **200**; **400** for an invalid rating; **404** if not the caller's run | Yes |
 | `/api/v1/runs/{run_id}/report/` | GET | Run ID in URL | **200** with the run report; **404** if not the caller's run | Yes |
 | `/api/v1/users/{username}/profile/` | GET | Username in URL | **200** with the public profile; **404** for an unknown user | Optional |
@@ -543,6 +569,8 @@ The Python `RunningRoute` dataclass contains the following fields:
 | `/api/v1/weather/` | GET | Query parameters: `lat`, `lng` | **200** with the weather briefing; **400** for invalid coordinates; **503** if unavailable | No |
 | `/api/v1/challenges/` | GET | Query parameter: `tz` | **200** with goals, streak, personal bests, and quests | Yes |
 | `/api/v1/challenges/goals/` | PUT | JSON: `weekly_goal_m`, `monthly_goal_m` | **200**; **400** for invalid values | Yes |
+| `/api/v1/telemetry/events/` | POST | JSON: `events` (up to 25) | **202** with `accepted`; **400** for invalid events or unknown keys; **413** for a body over 16 KB; **429** when rate-limited | No |
+| `/telemetry/dashboard/` | GET | Django web login | HTML dashboard; staff only | Staff |
 
 #### Generate-Route Request Example
 
@@ -650,7 +678,8 @@ Each GPS fix corrects the predicted position with a one-dimensional Kalman updat
 
 #### 8. Run Plan and Coaching (Iteration 4)
 
-- **Run plan:** Gemini reads the goal text with the user's running style and returns the run type, distance, any explicit pace, route preferences, intensity, and a summary (10 s timeout, no retry). The pace band is the comfortable pace (default 6:30/km) plus an offset for the run type, limited to 3:00–15:00/km:
+- **Run plan:** Gemini reads the goal text with the user's running style and returns the run type, distance, any explicit pace, pace sections, route preferences, intensity, and a summary (10 s timeout, no retry).
+- **Pace band:** If the request has a pace range (the app sends the range from the pace maker slider, 5:30–6:30 /km by default), that range is used unchanged. Otherwise, the band is the comfortable pace (default 6:30/km) plus an offset for the run type, limited to 2:00–15:00/km:
 
   | Run type | Pace band (relative to comfortable pace) |
   |---|---|
@@ -661,8 +690,10 @@ Each GPS fix corrects the predicted position with a one-dimensional Kalman updat
   | interval | −90 to −60 s/km |
 
   If the goal names a pace, the band is that pace ±10 s. The distance selected in the app always overrides the LLM. Recovery runs default to the `flat` route preference. The plan's route preferences are passed to route generation.
+- **Run type is internal:** The run type is used only for the pace table and the next-run rules. The prompt tells Gemini to choose a type only when the runner names one (otherwise `easy`), and not to name a type in the summary. The app does not show run type labels.
+- **Pace sections:** When the goal describes paces for parts of the run ("last 1 km at 5:00"), Gemini returns sections with `start_km`, `end_km`, and `pace_s`, computed from the selected total distance. Each becomes a band of `pace_s` ± 30 s. Sections that overlap, fall outside the distance, or exceed 12 make the LLM result invalid, and the fallback plan is used. Runners can edit, add, and delete sections in the app before the run.
 - **Fallback:** If the LLM fails, keywords pick the run type (recovery > interval > tempo > long, otherwise easy), and a regex reads the distance (`5km`, `5k`, `5킬로`).
-- **Run report:** The app records a timestamp every 1 km. Each split (and a final partial split of at least 200 m) is marked `fast`, `slow`, or `in_range` against the pace band. Gemini writes a 2–3 sentence coach comment. A template is used if the LLM fails.
+- **Run report:** The app records a timestamp every 1 km. Each split (and a final partial split of at least 200 m) is marked `fast`, `slow`, or `in_range` against the band of the pace section that contains the split's midpoint, or the overall band if there is none. Gemini writes a 2–3 sentence coach comment. A template is used if the LLM fails. The pace chart shows a green target band, a dot for each split's pace, and a vertical scale that extends one minute beyond the target range. Each split row shows its target range.
 - **Next-run recommendation:** Gemini gets the running style, the plan, this run, and up to 10 runs from the last 14 days, and returns the next run type, distance (1–42 km), rest days (0–3), and a reason. If it fails, these rules are used:
   - After a tempo, interval, or long run: a recovery run of min(0.8 × distance, 5 km) after 1 rest day.
   - After a recovery run: an easy run 1 km longer.
@@ -673,15 +704,33 @@ Each GPS fix corrects the predicted position with a one-dimensional Kalman updat
 
 - **Guidance modes:** `FREE` (no route) and `ROUTE` (default). In `ROUTE` mode, the destination is optional: if it is empty, the app requests a loop from the start; if it is selected, it sends `end_point` for a point-to-point route. Distance and Destination were separate modes at first, but they needed the same inputs except the optional destination, so they were merged.
 - **Free run:** The runner's trail (one point every ≥ 3 m) is uploaded as `path` when the run ends. The server simplifies it with Douglas–Peucker (5 m tolerance). For privacy, it trims 200 m from each end when the path is at least 1 km long. It then saves the trail as a route with `source="free"`. During a free run, a "return route" button builds a route back to the start.
-- **Off-route detection:** The runner's position is matched to the route within a window of 250 m ahead and 25 m behind the last matched point. The runner is off-route after staying more than 40 m from the route for 4 s, and back on route within 25 m. While off-route, the whole route is searched, so the runner can rejoin anywhere. Each off-route event and its duration are counted (not while paused), shown in a warning banner, and saved with the run.
-- **Auto-pause:** The run pauses when the speed stays at or below 0.5 km/h for 3 s and resumes when it stays at or above 1.0 km/h for 2 s. If the device gives no speed, it is estimated from fixes with accuracy within 20 m (capped at 12 m/s). Steps are ignored while paused.
+- **Off-route detection:** The runner's position is matched to the route within a window of 250 m ahead and 25 m behind the last matched point. The runner is off-route after staying more than 40 m from the route for 4 s, and back on route within 25 m. While off-route, or when the window has no match, the whole route is searched, so the runner can rejoin anywhere. Each off-route event and its duration are counted (not while paused), shown in a warning banner, and saved with the run.
+- **GPS accuracy:** The thresholds widen with the accuracy that the device reports: off-route at more than max(40 m, 1.5 × accuracy), and back on route within max(25 m, accuracy). Fixes less accurate than 60 m do not change the off-route state.
+- **Route display:** Arrows on the route show the direction to run, and the completed part of the route is drawn in a lighter color.
+- **Auto-pause:** The run pauses when the speed stays at or below 0.5 km/h for 2 s and resumes when it stays at or above 1.0 km/h for 2 s. If the device gives no speed, it is estimated from fixes with accuracy within 20 m (capped at 12 m/s). Steps are ignored while paused.
 - **Navigation camera:** Zoom 18.5, tilt 45°, rotated to the runner's heading.
 - **Leaving the run screen:** The X button on the map and the system back button leave the run screen without stopping the run. Pause/Resume pauses the run, and End (with a confirmation) ends it and opens the run report.
   - Route progress and off-route tracking run in `RunViewModel`, which collects the tracking service's metrics directly. They keep updating while another screen is open, and progress continues where it was when the run screen opens again.
   - While a run is active, a "Running: distance, time" bar is shown above the bottom navigation. Tapping it, the center Run tab, or the run notification opens the run screen. The notification reopens the existing app instance (`SINGLE_TOP | CLEAR_TOP`).
   - Starting another run while one is active keeps the current run and shows "A run is already in progress."
 
-#### 10. Route Recommendation (Iteration 4)
+#### 10. Pace Alerts and Voice Guidance (Iteration 4)
+
+All voice guidance is rule-based and spoken on the device with `TextToSpeech` in the tracking service. No LLM is called during a run. Pace alerts and kilometer summaries are computed in the tracking service, so they keep working when the run screen is closed. Route and uphill cues are computed on the run screen (`RunNavigationScreen`), so they play only while it is open.
+
+- **Pace alerts** (`PaceAlertController`): Only the alerts the runner turned on are used. The current pace comes from the GPS speed.
+  - "Too slow": the pace is at least 30 s/km slower than the top of the band, and the runner moves at 3 km/h or faster.
+  - "Too fast": the pace is at least 30 s/km faster than the bottom of the band.
+  - The condition must last 10 s. Each alert plays at most once per pace section. Outside the planned sections, every kilometer counts as a new section. Nothing is checked while paused or below 0.5 m/s.
+- **Route cues** (`RouteVoiceGuide`), each spoken once:
+  - Start of the run; leaving the route and rejoining it.
+  - A turn 100 m ahead (rounded to 10 m) and again within 20 m. Bends of 50° or more are turns; bends of 150° or more are U-turns, which also get a visual prompt.
+  - Arrival within 15 m of the end.
+- **Uphill cue** (`UphillVoiceGuide`): once, when the start of an uphill section is within 200 m.
+- **Kilometer summary** (`RunSplitTracker`): at each whole kilometer, the distance, the elapsed time, and the average pace.
+- **Free runs:** The pace maker settings from route input also apply to free runs, so pace alerts work without a route plan. Route cues are not used.
+
+#### 11. Route Recommendation (Iteration 4)
 
 The `recommended` sort scores each shared route as a weighted average of the factors that can be computed:
 
@@ -697,7 +746,7 @@ The `recommended` sort scores each shared route as a weighted average of the fac
 - The reason shown to the user comes from the factor that contributed the most.
 - The `popular` sort orders by runs in the last 30 days + 2 × reviews, then total runs, then share date.
 
-#### 11. Weather Briefing (Iteration 4)
+#### 12. Weather Briefing (Iteration 4)
 
 - The server calls the Open-Meteo forecast and air-quality APIs in parallel (6 s timeout). If only air quality fails, the weather part is still returned. Results are cached for 10 minutes on a 0.05° grid.
 - **Rain chance:** The highest hourly precipitation probability in the next 6 hours.
@@ -719,7 +768,7 @@ The `recommended` sort scores each shared route as a weighted average of the fac
   6. Otherwise: good running weather.
 - **App caching:** The app keeps the last briefing for up to 3 hours and shows it immediately on launch. It skips a refresh if the last one was under 10 minutes ago and within 0.02°. If no location is available, it uses central Seoul.
 
-#### 12. Challenges and Quests (Iteration 4)
+#### 13. Challenges and Quests (Iteration 4)
 
 - **Goals:** Weekly and monthly distance goals. Weeks start on Sunday, and the user's time zone is used.
 - **Streak:** Consecutive days with at least one run. The current streak resets if the last run was more than one day ago.
@@ -734,11 +783,21 @@ The `recommended` sort scores each shared route as a weighted average of the fac
   - Group runs: 1, 5.
   - Other: one free run, 5 different routes, one shared route, weekly goal met once.
 
-#### 13. Notifications (Iteration 4)
+#### 14. Notifications (Iteration 4)
 
 - **Types:** `follow`, `group_invite`, `group_join` (to the host), `group_message` (to the other members), `post_like`, `post_comment`, and `route_review`. No notification is created for actions on your own content.
 - **Delivery:** Every notification is saved for the in-app list. A push is sent only if the recipient has that type turned on. Pushes use FCM HTTP v1 with a service account (`FIREBASE_CREDENTIALS`). They are sent in a background thread after the database transaction commits, as data-only, high-priority messages.
 - **Device tokens:** Push text uses the language stored with each device token. Tokens that FCM reports as unregistered are deleted.
+
+#### 15. Telemetry (Iteration 4)
+
+- **Consent:** Telemetry is off until the user allows it. The app asks once, the first time the route screen opens ("Allow" / "Not now"), and Settings has a switch to change the choice. Turning it off deletes unsent events.
+- **What is sent:** Only the event type, outcome, operation time, a coarse failure category, and the app version. Events have no account or device ID. GPS and route coordinates, place names, search text, written plans, credentials, and crash messages or stack traces are never sent.
+- **Events:** Route generation, place search, authentication, pace plans, run sessions (started, completed, or failed), run reports, and uncaught app crashes. ANRs and native crashes are not captured.
+- **Queue:** Events are stored in a local queue (at most 200, oldest dropped first) and uploaded in batches of 25, so events created offline are sent later.
+- **Server:** The endpoint validates every field, rejects unknown keys, limits the body to 16 KB, and allows 20 requests per minute. Events are stored without a user even if the request has a login token.
+- **Dashboard:** A staff-only page shows success rates, failure categories, average latency, and crash counts by app version. Run completion is shown as a ratio for diagnosis, not as a target. Authentication has no target, because rejected passwords are expected.
+- **Retention:** Events older than 90 days are deleted with `purge_telemetry_events`, which should be scheduled on the server.
 
 ---
 
@@ -799,11 +858,13 @@ After login, the app opens on a five-tab bottom bar:
      │              │           │            │             ├─ Saved routes / Run history (Run again)
      │              │           │            │             ├─ Group invites
      │              │           │            │             └─ Settings (theme, language, push notifications,
-     │              │           │            │                          log out, account deletion)
+     │              │           │            │                          usage telemetry, log out, account deletion)
      │              │           │            └─ 🔔, Goals, Streak, Personal bests, Quest checklist
-     │              │           └─ RouteInput (Free / Route with optional destination + goal text → RunPlanCard)
-     │              │                 → RouteResult → RunNavigation (off-route banner, auto-pause, Pause / End, X to leave)
-     │              │                 → RunReport (splits, coach comment, rating, next run)
+     │              │           └─ RouteInput (Free / Route with optional destination; pace maker: pace range,
+     │              │                 slow/fast alerts, goal text → RunPlanCard with editable pace sections)
+     │              │                 → RouteResult → RunNavigation (voice guidance, off-route banner, auto-pause,
+     │              │                   Pause / End, X to leave)
+     │              │                 → RunReport (pace chart with target band, splits, coach comment, rating, next run)
      │              └─ 🔔, Shared routes (Recommended / Latest / Popular / Rating / Reviews, Following filter),
      │                 Groups (private, invites), Board → UserProfile (follow)
      └─ 🔔, Weather & fine-dust cards, monthly distance calendar, joined group runs
@@ -814,6 +875,7 @@ After login, the app opens on a five-tab bottom bar:
 - Calendar days are shaded by distance in four levels: under 5 km, 5–10 km, 10–20 km, and 20 km or more.
 - Tapping a push notification opens the related post, group, shared route, or profile.
 - 🔔 is the notification bell. It sits on the right of the Calendar, Community, and Challenge titles, shows the unread count, and opens Notifications. It is hidden when logged out, and the unread count is refreshed whenever one of these tabs opens.
+- The telemetry consent dialog appears once, the first time the Run tab's route input opens.
 - My Page's top bar has only the Settings button. Theme, language, and log out are in Settings. The log-in screens and the guest My Page cannot open Settings, so they keep their own theme and language buttons.
 
 The Iteration 3 UI is no longer limited to route generation. It now includes a community tab, route sharing and reviews, group discovery and chat, board posts with moderation, saved-route management, and profile-based route and run history. The app is designed as a full route-planning + training-social flow centered around the route result screen and the My Page/community tab.
