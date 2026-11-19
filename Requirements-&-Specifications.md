@@ -167,10 +167,10 @@ The user stories follow the Connextra format (`As a <role>, I want to <capabilit
   * **And** if the LLM fails, the app still shows a plan built from rules.
 
 - **Acceptance 9 (for User 9 - Voice Guidance):**
-  * **Given** the user is running a route with the run screen open,
+  * **Given** the user is running a route, with the run screen open or closed,
   * **When** the runner approaches a turn, a U-turn, or an uphill section, leaves or rejoins the route, or reaches the finish,
   * **Then** the app speaks a cue once for each event (a turn 100 m ahead and again within 20 m; an uphill section within 200 m).
-  * **And** at each whole kilometer, the app speaks the distance, elapsed time, and average pace, even when the run screen is closed.
+  * **And** at each whole kilometer, the app speaks the distance, elapsed time, and average pace.
 
 - **Acceptance 10 (for User 10 - Run Report and Next Run):**
   * **Given** the user has ended a run,

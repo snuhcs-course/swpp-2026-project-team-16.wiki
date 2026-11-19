@@ -19,6 +19,7 @@
 | v0.4.3 | 2026-11-18 | Runs keep going when the run screen is closed; added the "Running" bar and moved route progress and off-route tracking to `RunViewModel` | Yewon Lee |
 | v0.4.4 | 2026-11-18 | Moved theme, language, and log out into Settings; moved the notification bell from My Page to the Calendar, Community, and Challenge tabs | Yewon Lee |
 | v0.5.0 | 2026-11-20 | Updated to the current `iteration-4-demo`: pace maker (pace range, pace sections, slow/fast alerts), voice guidance, GPS-accuracy-aware off-route detection, U-turn guidance, new auto-pause timing, Google Places for English place search, and consent-based telemetry with a staff dashboard. Fixed the place search parameter (`q`) | Yewon Lee |
+| v0.5.1 | 2026-11-20 | Route and uphill voice cues moved from the run screen to `RunViewModel`, so they keep playing after the runner leaves the run screen | Yewon Lee |
 
 ---
 
@@ -232,7 +233,6 @@ Key lessons:
 - Instrumented UI tests for the main flows (route generation, run navigation, run report).
 - Use run reports and ratings to tune route scoring and recommendation weights.
 - Check voice cues, pace alerts, and U-turn guidance in more physical-device runs.
-- Move the route and uphill voice cues into the tracking service. They are computed on the run screen, so they stop when the runner leaves the run screen during a run.
 - Compare telemetry results with the initial targets (task success: route generation 90%, place search 85%, pace plans 90%, run reports 85%; average latency: 30 s, 3 s, 10 s, and 10 s) and revise the targets.
 - AI coaching advice at each kilometer, which was deferred in favor of rule-based voice guidance.
 
@@ -710,13 +710,13 @@ Each GPS fix corrects the predicted position with a one-dimensional Kalman updat
 - **Auto-pause:** The run pauses when the speed stays at or below 0.5 km/h for 2 s and resumes when it stays at or above 1.0 km/h for 2 s. If the device gives no speed, it is estimated from fixes with accuracy within 20 m (capped at 12 m/s). Steps are ignored while paused.
 - **Navigation camera:** Zoom 18.5, tilt 45°, rotated to the runner's heading.
 - **Leaving the run screen:** The X button on the map and the system back button leave the run screen without stopping the run. Pause/Resume pauses the run, and End (with a confirmation) ends it and opens the run report.
-  - Route progress and off-route tracking run in `RunViewModel`, which collects the tracking service's metrics directly. They keep updating while another screen is open, and progress continues where it was when the run screen opens again.
+  - Route progress, off-route tracking, and route and uphill voice cues run in `RunViewModel`, which collects the tracking service's metrics directly. They keep updating while another screen is open, and progress continues where it was when the run screen opens again.
   - While a run is active, a "Running: distance, time" bar is shown above the bottom navigation. Tapping it, the center Run tab, or the run notification opens the run screen. The notification reopens the existing app instance (`SINGLE_TOP | CLEAR_TOP`).
   - Starting another run while one is active keeps the current run and shows "A run is already in progress."
 
 #### 10. Pace Alerts and Voice Guidance (Iteration 4)
 
-All voice guidance is rule-based and spoken on the device with `TextToSpeech` in the tracking service. No LLM is called during a run. Pace alerts and kilometer summaries are computed in the tracking service, so they keep working when the run screen is closed. Route and uphill cues are computed on the run screen (`RunNavigationScreen`), so they play only while it is open.
+All voice guidance is rule-based and spoken on the device with `TextToSpeech` in the tracking service. No LLM is called during a run. Pace alerts and kilometer summaries are computed in the tracking service. Route and uphill cues are computed in `RunViewModel`, which collects the tracking service's metrics, so all cues keep playing when the run screen is closed and are not repeated when it opens again. Cues stop when the run ends.
 
 - **Pace alerts** (`PaceAlertController`): Only the alerts the runner turned on are used. The current pace comes from the GPS speed.
   - "Too slow": the pace is at least 30 s/km slower than the top of the band, and the runner moves at 3 km/h or faster.
