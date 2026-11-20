@@ -7,6 +7,7 @@
 | v0.1.0 | 2026-10-21 | Iteration 2: added test ownership and schedule, and the unit and integration testing plan with initial results | Yewon Lee |
 | v0.1.1 | 2026-10-23 | Added results from `iteration-2-demo` after PRs #21–#24, ground-truth status, and scope notes for new files | Yewon Lee |
 | v0.2.0 | 2026-11-06 | Iteration 3: updated the release overview with the live coverage report, AI-module validation notes, and acceptance testing findings for the deployed app | Anton |
+| v0.3.0 | 2026-11-20 | Iteration 4: added test owners for new features, results and coverage by layer from `iteration-4-demo` (`4ab8312`), the failing telemetry dashboard test, AI module tests for run coaching, and acceptance testing on emulators, the Render server, and physical-device runs | Yewon Lee |
 
 ---
 
@@ -37,6 +38,19 @@ The author of each feature is responsible for writing its tests in the same PR a
   - Android: `./gradlew :app:testDebugUnitTest`
 - At the end of each iteration, we run all tests and generate both coverage reports from the latest `iteration-N-demo` commit. We then update the results below.
 - CI is not set up yet. We plan to run the tests for every PR using GitHub Actions in Iteration 3.
+
+### Iteration 4 Additions
+
+| Component (layer) | Files | Maintainer |
+| :--- | :--- | :--- |
+| Backend: run coaching (style, plan, report, recommendation) | `api/services/run_coach.py`, `api/views/coach.py` | Yewon Lee; pace range and pace sections: SoonYoung Park |
+| Backend: free runs, follow, invites, notifications, weather, challenges, recommendation | `api/views/*.py`, `api/services/notifications.py`, `weather.py`, `challenges.py`, `recommendation.py` | Yewon Lee |
+| Backend: Google Places search and Render deployment | `api/services/google_places.py`, `render.yaml`, `build.sh` | Yewon Lee |
+| Backend: telemetry | `api/views/telemetry.py`, `purge_telemetry_events` | SoonYoung Park |
+| Android: run tracking logic | `RouteProgressMatcher`, `RunViewModel`, `RouteVoiceGuide` | Yewon Lee (off-route, leaving the run screen, voice cues in `RunViewModel`); SoonYoung Park (GPS accuracy, U-turns, voice guides) |
+| Android: pace alerts and auto-pause | `PaceAlertController`, `RunAutoPauseController`, `RunSplitTracker` | SoonYoung Park |
+| Android: ViewModels for new tabs | `CalendarViewModel`, `ChallengeViewModel`, `CommunityViewModel`, `GroupsViewModel`, `NotificationsViewModel`, `UserProfileViewModel` | Yewon Lee |
+| Android: telemetry | `data/telemetry/Telemetry.kt` | SoonYoung Park |
 
 ---
 
@@ -175,6 +189,56 @@ Android ViewModel coverage is 54.6%, below the 60% target.
 - The thresholds were set on 2026-10-21, before any ground-truth values were collected: traffic signal counts must be within ±2; elevation gain must be within 10 m or 30%; and at least 75% of cases must pass for each measure.
 - **Status on 2026-10-23:** None of the eight cases has ground-truth values yet. The current system measurements already point to two issues to investigate: routes in central areas such as City Hall, Gangnam, and Hongdae return zero traffic signals, while flat routes in Yeouido and Banpo show 25–35 m of elevation gain.
 
+#### Iteration 4: 2026-11-20, commit `4ab8312` (`iteration-4-demo`, after PRs #47–#74)
+
+| Component | Frameworks | Target | Actual | Date | Command / Report |
+|---|---|:---:|:---:|:---:|---|
+| Backend route algorithm | Django test runner, mock, coverage.py | 85% | **90.4%** (887/981) ✅ | 11/20 | `coverage run manage.py test` |
+| Backend API and services | Django test runner, mock, coverage.py | 80% | **93.0%** (2,797/3,008) ✅ | 11/20 | `coverage run manage.py test` |
+| Android Model | JUnit, MockWebServer, JaCoCo | 50% | **51.7%** (833/1,611) ✅ | 11/20 | `./gradlew :app:createDebugUnitTestCoverageReport` |
+| Android ViewModel | JUnit, coroutines-test, JaCoCo | 60% | **72.8%** (1,464/2,010) ✅ | 11/20 | Same |
+| Android UI logic (non-Compose helpers in `ui/`) | JUnit, JaCoCo | — | 67.4% (390/579) | 11/20 | Same |
+| Android View (Compose) | — | — | 0.9% (73/7,964) | 11/20 | Same |
+
+**Overall:** Backend 90% (4,206 statements; 3,785 covered). Android 22.7% (2,760/12,164 lines). The Android total is low because Compose screens make up 65% of the lines and have no tests.
+
+How the Android layers were counted: files in `data/` are the Model; files named `*ViewModel.kt` are the ViewModel; other files in `ui/` that contain no `@Composable` functions (for example `RouteProgressMatcher`, `RouteVoiceGuide`, `RunReport`, `CalendarModel`) are UI logic; files with `@Composable` functions and `MainActivity` are the View. In Iteration 2, UI logic was counted as part of the View.
+
+**Changes since Iteration 2:**
+
+- Android ViewModel coverage rose from 54.6% to 72.8% and now meets the target. Every ViewModel added in Iteration 4 has its own test class, and `RunViewModel` is at 92%.
+- `AuthViewModel` is still at 0%. It still creates its repository from the Android `Application`, so it cannot run in a plain JVM test.
+- Android Model coverage fell from 69.5% to 51.7%, close to the target. `RunTrackingService` (418 lines, 5%), `Push` (91 lines, 0%), and `Telemetry` (113 lines, 10%) need an Android `Context` and are not unit-tested. The pure logic they use (`RunFusion` 97%, `PaceAlertController` 95%, `RunSplitTracker` 100%, `RunAutoPauseController` 71%) is tested separately.
+- Backend modules below 85%: `services/notifications.py` 58% (FCM sending in a background thread), `route_algorithm/classes.py` 70%, `route_algorithm/briefing.py` 81%, and `admin.py` 81%. The `build_street_graph`, `ground_truth`, and `purge_telemetry_events` commands are run by hand and have no tests.
+
+#### Iteration 4 Test Counts
+
+- **Backend:** 401 tests; 400 passed and **1 error**. The Seoul graph was built, so no tests were skipped.
+- **Android:** 213 tests; 213 passed, 0 failed, and 0 skipped. PR #75 (not merged yet) adds 2 more tests, for 215.
+
+**Failing test:** `test_telemetry.TelemetryDashboardTests.test_dashboard_shows_counts_and_uses_reported_result_denominator` fails with `TemplateDoesNotExist: api/telemetry_dashboard.html`. The template used by the staff dashboard (PR #74) is not in the repository, probably because the root `.gitignore` ignores `templates/`. The dashboard page will also fail on the deployed server until the template is committed. The other 6 telemetry tests pass.
+
+New or extended test files in Iteration 4:
+
+| Area | Tests | What Is Checked |
+|---|:---:|---|
+| Backend `test_run_coach.py` | 30 | Running style validation, plans from goal text, the selected distance overriding the LLM, pace range kept unchanged, pace sections (bounds, overlap, at most 12), LLM fallback, split statuses per section, coach comment and recommendation fallbacks, and report caching by language |
+| Backend `test_places.py` | 33 | TMAP search for Korean, Google Places search and reverse lookup for English (en and ko results paired by place ID, nearest place within 100 m), and fallback to TMAP and Gemini |
+| Backend `test_community.py` / `test_free_run.py` | 29 / 9 | Run recording with plans, splits, and off-route data; free-run paths (simplification and 200 m trimming); post-run ratings |
+| Backend `test_groups.py` / `test_group_invites.py` | 25 / 7 | Private groups with passwords, invites limited to mutual followers, joining with an invite |
+| Backend `test_social.py` / `test_nickname.py` / `test_profile.py` | 9 / 6 / 6 | Follow, following filters, public profiles, unique nicknames, account deletion |
+| Backend `test_auth.py` | 21 | Adds sign-up through Google: an account for a new email, numbered usernames and nicknames when taken, invalid characters in usernames, and no account for an unverified email |
+| Backend `test_notifications.py` | 11 | Notification types, no notification for your own actions, per-type settings, device tokens |
+| Backend `test_weather.py` / `test_challenges.py` / `test_recommendation.py` | 10 / 10 / 8 | Fine-dust grades and running tips, streaks and personal bests by time zone, quests, recommendation score factors and reasons |
+| Backend `test_telemetry.py` | 7 | Payload validation, unknown keys rejected, failure categories only on failures, no user linked, dashboard metrics (1 error, see above) |
+| Android `RouteViewModelOptionsTest` / `RouteViewModelPlanTest` | 28 / 7 | Route mode with an optional destination, free runs, pace maker settings, editing pace sections |
+| Android `RunViewModelTest` | 25 | Route progress and off-route counting without the run screen, keeping an active run, recording runs and free runs, reports, ratings, sharing, return routes |
+| Android `RouteProgressMatcherTest` | 17 | Off-route entry after 4 s, rejoining anywhere, GPS accuracy margins, turn and U-turn detection |
+| Android `PaceAlertControllerTest` / `RunAutoPauseControllerTest` / `RunSplitTrackerTest` | 5 / 3 / 2 | Slow and fast alerts once per section, 3 km/h minimum for slow alerts, pause and resume timing, kilometer milestones |
+| Android `RunFusionTest` | 14 | GPS/IMU fusion, calibration, outlier rejection, and GPS-only fallback |
+| Android ViewModels for new tabs | 10 + 4 + 13 + 14 + 4 + 5 | `CalendarViewModel`, `ChallengeViewModel`, `CommunityViewModel`, `GroupsViewModel`, `NotificationsViewModel`, `UserProfileViewModel` |
+| Android `RunReportTest` / `CalendarModelTest` / `PreviewPathTest` / `RouteShareLinkTest` | 8 / 4 / 4 / 3 | Split durations and pace chart data, calendar shading levels, route previews, share links |
+
 #### Coverage Reports
 
 Backend (coverage.py):
@@ -198,6 +262,17 @@ The current Iteration 3 release includes AI-assisted route guidance and contextu
 
 The AI layer is evaluated for Korean/English briefing generation, fallback behavior when the LLM service is unavailable, personalized route metadata, and route-scoring preference handling. The current release status confirms that AI outputs remain usable under degraded conditions and that the feature is treated as part of the app experience rather than a separate backend-only utility.
 
+### Iteration 4: Run Coaching and Place Search
+
+Iteration 4 uses Gemini for run plans, coach comments, and next-run recommendations (`test_run_coach.py`, 30 tests). The tests use a fake LLM and check:
+
+- **Numbers come from code:** Pace bands, split statuses, and distances are computed in code. The tests check that the selected distance and pace range stay unchanged whatever the LLM returns.
+- **Invalid LLM output:** Non-JSON replies, unknown run types, out-of-range distances, and overlapping or out-of-range pace sections all lead to the rule-based fallback plan.
+- **LLM failure:** Timeouts and errors return the fallback plan, a template comment, and rule-based recommendations, so the report still works.
+- **Prompt content:** The plan prompt includes the selected pace range and tells the LLM not to name a run type the runner did not use. This was added after physical-device runs showed labels such as "Easy Run" that the runner had not asked for.
+
+English place search no longer uses Gemini in the request path. Google Places responses are mocked in `test_places.py`. The real API was checked by hand on 2026-11-18: 0.42–0.51 s for search and 0.27 s for the current-location lookup.
+
 ## 4. Acceptance Testing (Starting in Iteration 3)
 
 
@@ -214,6 +289,30 @@ The current acceptance summary for Iteration 3 is therefore:
 - Deployment status: successfully deployed and tested overall
 
 
+
+### Iteration 4
+
+In Iteration 4, we tested the app in three ways: on the emulator against the local server, on the emulator and real devices against the Render server, and by running routes on real devices.
+
+| How | Problem found | Fix |
+|---|---|---|
+| Physical-device run | The planned distance followed the goal text ("last 1 km faster") instead of the selected distance. | Selected distance always wins (#63) |
+| Physical-device run | Rejoining the route behind the last matched point kept the off-route warning on. | Whole-route search while off route (#63) |
+| Physical-device run | Imprecise GPS fixes caused false off-route warnings. | Thresholds widen with GPS accuracy (#73) |
+| Physical-device run | "Too slow" alerts played while waiting at crossings; labels like "Easy Run" appeared without being asked for. | 3 km/h minimum for slow alerts; run type labels removed (#73) |
+| Emulator | The weather card did not appear until a fresh location arrived. | Show the cached briefing and use the last known location (#57) |
+| Emulator against Render | "Continue with Google" could not create an account. | Google sign-in signs up new users (#66) |
+| Emulator | The run notification opened a second copy of the app. | Notification reopens the existing instance (#68) |
+| Emulator | English place autocomplete took 4–8 s. | Google Places for English (#69) |
+| Emulator | "System default" was cut off in the theme and language buttons. | Full-width dropdowns (#71) |
+| Code review | Route voice cues stopped after leaving the run screen. | Cues moved to `RunViewModel` (#75, open) |
+
+Summary for Iteration 4:
+
+- Run planning, pace maker, and run reports: successful after the fixes above; voice cues and pace alerts need more physical-device runs.
+- Social, notifications, calendar, weather, and challenges: checked on the emulator when each PR was made; no problems remain open.
+- Deployment on Render: successful; the app works on devices outside the local network.
+- Telemetry: event upload passes its backend tests but has not been checked on the deployed server. The staff dashboard fails because its template is missing from the repository.
 
 ## 5. Alpha & Beta Testing (Iteration 5)
 
