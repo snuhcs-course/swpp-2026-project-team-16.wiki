@@ -416,8 +416,6 @@ The team will review new reports at least once per day during the beta period. R
 
 ### Testing Results
 
-Complete this section after alpha and beta testing. Do not record planned results as completed results.
-
 #### Alpha Results
 
 - **Date and setting:** 
