@@ -8,7 +8,7 @@
 | v0.1.1 | 2026-10-23 | Added results from `iteration-2-demo` after PRs #21–#24, ground-truth status, and scope notes for new files | Yewon Lee |
 | v0.2.0 | 2026-11-06 | Iteration 3: updated the release overview with the live coverage report, AI-module validation notes, and acceptance testing findings for the deployed app | Anton |
 | v0.3.0 | 2026-11-20 | Iteration 4: added test owners for new features, results and coverage by layer from `iteration-4-demo` (`4ab8312`), the failing telemetry dashboard test, AI module tests for run coaching, and acceptance testing on emulators, the Render server, and physical-device runs | Yewon Lee |
-| v0.4.0 | 2026-11-24 | Added the Iteration 5 alpha and beta testing plan | SoonYoung Park |
+| v0.4.0 | 2026-11-24 | Added the Iteration 5 alpha/beta testing plan and Live Kilometer Coaching testing  | SoonYoung Park |
 
 ---
 
