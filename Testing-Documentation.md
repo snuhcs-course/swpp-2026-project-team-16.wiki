@@ -8,6 +8,7 @@
 | v0.1.1 | 2026-10-23 | Added results from `iteration-2-demo` after PRs #21–#24, ground-truth status, and scope notes for new files | Yewon Lee |
 | v0.2.0 | 2026-11-06 | Iteration 3: updated the release overview with the live coverage report, AI-module validation notes, and acceptance testing findings for the deployed app | Anton |
 | v0.3.0 | 2026-11-20 | Iteration 4: added test owners for new features, results and coverage by layer from `iteration-4-demo` (`4ab8312`), the failing telemetry dashboard test, AI module tests for run coaching, and acceptance testing on emulators, the Render server, and physical-device runs | Yewon Lee |
+| v0.4.0 | 2026-11-24 | Added the Iteration 5 alpha and beta testing plan | SoonYoung Park |
 
 ---
 
@@ -314,6 +315,124 @@ Summary for Iteration 4:
 - Deployment on Render: successful; the app works on devices outside the local network.
 - Telemetry: event upload passes its backend tests but has not been checked on the deployed server. The staff dashboard fails because its template is missing from the repository.
 
-## 5. Alpha & Beta Testing (Iteration 5)
+## 5. Alpha & Beta Testing
 
-To be completed in Iteration 5.
+### Goals
+
+Alpha testing will check whether first-time users can complete the main RunTime tasks with the help provided in the app. We will use the results to find confusing screens, setup problems, and functional bugs before beta testing.
+
+Beta testing will check whether the app works for users outside the development team in their usual environments. We will collect task completion, usability feedback, and bug reports, then prioritize and verify fixes before the iteration ends.
+
+### Alpha Testing Plan
+
+#### Participants and Setting
+
+- **Date:** Monday, November 30, 2026, in-class.
+- **Participants:** Students assigned to test RunTime through the in-class alpha testing process. We expect approximately 3-4 testers.
+- **Setting:** Testers will use the app during the scheduled class session. Our team members will be available for setup issues but will avoid guiding testers through the tasks unless they are blocked.
+- **App version:** The team will provide the APK built from the Iteration 5 candidate commit. The exact version and commit will be recorded before testing.
+
+#### Tester Requirements
+
+- An Android phone running Android 13 (API 33) or later. An Android phone that meets this requirement is sufficient; an iPhone is not supported.
+- An internet connection is required for sign-in, place search, route generation, maps, and AI features.
+- Testers must allow location access when prompted to try run tracking. They may also be prompted to allow notifications or physical activity access.
+- A short outdoor walk or run in a safe public area is needed to check GPS tracking. Testers should not use a private home address as a start point.
+- No sample files, photos, or model downloads are required.
+
+#### Scenarios
+
+| ID | Scenario and user goal | Preconditions and actions | Expected behavior and completion criteria | Estimated time |
+|---|---|---|---|---:|
+| S1 | **Create an account and enter the app.** The tester wants to access RunTime’s main features. | Install the APK, open the app, and sign up with an email address the tester can access. | The account is created, the tester can reach the main screen, and no unexplained connection error blocks the flow. | 3 min |
+| S2 | **Find a place and generate a route.** The tester wants a route near a chosen starting point. | Search for a public place, select it as the start, choose a distance, and generate route options. An end point may be added if desired. | Place suggestions appear, route generation completes, and the tester can view the route options on the map. | 5 min |
+| S3 | **Create and adjust a pace plan.** The tester wants the plan to reflect a distance and running goal they chose. | Set a total distance and pace range, enter a goal such as “run comfortably, then speed up for the last 1 km,” and generate the plan. Review and edit the structured pace sections. | The plan shows understandable pace targets by section. The selected total distance is retained, and the tester can edit the plan before continuing. | 5 min |
+| S4 | **Track a short run.** The tester wants to follow a generated route and see live running information. | Start a route, grant location permission when prompted, and walk or run briefly in a safe outdoor area. Try the available pause and resume controls. | The app displays the tester’s location and updates run information such as distance and elapsed time. The tester can identify the route guidance and pause or resume the run. | 7 min |
+| S5 | **Finish and review a run.** The tester wants to understand the result of the run. | Finish the short run and open its summary. Sign in if requested. | The app shows the run summary, including recorded statistics and available split or coaching information. The tester can tell whether the run was saved or what action is needed to save it. | 4 min |
+
+**Total estimated execution time: 25-30 minutes.**
+
+For each scenario, the observer will record whether it was completed without help, completed with help, or not completed. They will also record the time taken, points of confusion, visible errors, and any steps where the tester hesitated.
+
+#### Alpha Feedback and Issue Handling
+
+Testers will be asked to complete a short feedback form after the scenarios. It will ask about task completion, confusing steps, perceived usefulness, and any errors. A 1–5 rating may be used for ease of use and confidence in the result.
+
+The team will record bugs in the project issue tracker and classify them as follows:
+
+- **Blocker:** A core task cannot be completed, or the app cannot be used.
+- **Major:** A core task works only with a workaround or gives a misleading result.
+- **Minor:** A task can be completed, but the experience is confusing or inconvenient.
+- **Cosmetic:** A visual or text issue that does not prevent task completion.
+
+The team will prioritize Blocker and Major issues before beta testing. Fixes will be verified against the reported steps and recorded in the issue tracker.
+
+### Beta Testing Plan
+
+#### Participants, Schedule, and Release
+
+- **Period:** Monday, December 7 through Friday, December 11, 2026.
+- **Participants:** Target five beta testers who are not members of the RunTime development team.
+- **Setting:** Testers will install and use the app on their own Android phones and networks, without a team member guiding them through normal tasks.
+- **Distribution:** By OneStore Download (If the registration went wrong, our team will provide a versioned APK built from the Iteration 5 beta commit through a GitHub Release or the course-approved download link. The release notes will include the version, commit SHA, installation steps, and known limitations.)
+- **Supported devices:** Android 13 (API 33) or later. iOS is not supported.
+- **Network and permissions:** Internet access is required. Location access is required for run tracking; other permissions should be granted only when the app requests them for a feature the tester chooses to try.
+- **Safety:** Testers should use a safe public route and should not interact with the phone while running.
+
+#### Beta Tasks
+
+Testers will be asked to use the app for at least one complete route-and-run session during the testing period:
+
+1. Sign up or log in.
+2. Search for a public starting place and generate a route.
+3. Try the pace plan, including editing the suggested plan if desired.
+4. Start a short run or walk and check location tracking and live run information.
+5. Finish the activity and review the summary.
+
+Testers may also use other app features and report anything that seems broken or unclear. They are not required to run a particular distance or share a route from a private location.
+
+#### Feedback and Success Measures
+
+Testers will submit feedback through the team’s beta feedback form or issue tracker. The form will ask for:
+
+- Which tasks they completed and which they could not complete.
+- Any errors, unexpected behavior, or confusing instructions.
+- Whether route generation, pace planning, run tracking, and the run summary worked as expected.
+- The device model and Android version, if reporting a technical issue.
+- Optional ease-of-use and usefulness ratings.
+
+The team will use the following targets to assess the beta:
+
+- At least 80% of testers complete the core route-generation and run-review tasks without direct help.
+- No unresolved Blocker issue remains at the end of beta testing.
+- Every reported Blocker or Major issue has a recorded triage decision, such as a verified fix, a documented workaround, or a decision to defer it with a reason.
+- Feedback about pace-plan clarity and run tracking is reviewed before the final release decision.
+
+Telemetry is a key measurement method for beta testing. RunTime includes telemetry for important app flows, and the team will use aggregated events alongside tester feedback to evaluate task completion and reliability. Testers will be asked to review the in-app usage-stat sharing setting. Events are sent only when a tester has enabled sharing; testers who leave it disabled can still participate, and their feedback will be collected through the form. Before beta testing, the team will verify that events reach the deployed backend and that the staff dashboard displays them correctly. Telemetry will not include exact home locations or other unnecessary personal information.
+
+#### Beta Issue Handling
+
+The team will review new reports at least once per day during the beta period. Reports will be classified using the same Blocker, Major, Minor, and Cosmetic levels as alpha testing. For reproducible bugs, the team will record the device, Android version, app version, steps to reproduce, expected behavior, and observed behavior. Fixes will be retested on a suitable device before being marked complete.
+
+### Testing Results
+
+Complete this section after alpha and beta testing. Do not record planned results as completed results.
+
+#### Alpha Results
+
+- **Date and setting:** 
+- **App version and commit:** 
+- **Number of testers:** 
+- **Scenario completion:** 
+- **Issues found:** 
+- **Summary:** 
+
+#### Beta Results
+
+- **Testing period:** 
+- **App version and commit:** 
+- **Number of testers:** 
+- **Scenario completion:** 
+- **Issues found and fixes:** 
+- **Feedback summary:** 
+- **Release decision:** 
