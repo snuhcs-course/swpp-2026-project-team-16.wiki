@@ -20,6 +20,7 @@
 | v0.4.4 | 2026-11-18 | Moved theme, language, and log out into Settings; moved the notification bell from My Page to the Calendar, Community, and Challenge tabs | Yewon Lee |
 | v0.5.0 | 2026-11-20 | Updated to the current `iteration-4-demo`: pace maker (pace range, pace sections, slow/fast alerts), voice guidance, GPS-accuracy-aware off-route detection, U-turn guidance, new auto-pause timing, Google Places for English place search, and consent-based telemetry with a staff dashboard. Fixed the place search parameter (`q`) | Yewon Lee |
 | v0.5.1 | 2026-11-20 | Route and uphill voice cues moved from the run screen to `RunViewModel`, so they keep playing after the runner leaves the run screen | Yewon Lee |
+| v0.6.0 | 2026-11-24 | Added live AI coaching after kilometer splits, documented its API/data flow and failure behavior, updated the current architecture and database relationships, and documented implemented design patterns | SoonYoung Park |
 
 ---
 
@@ -44,11 +45,12 @@ RunTime uses a client-server architecture. The backend handles route generation,
   ├── 8. Community & Social (shared routes, reviews, runs, groups, board posts, follow, invites)
   ├── 9. Run Tracking (GPS and motion metrics, route summaries, group rankings)
   ├── 10. Run Coach (running style, LLM run plan with pace sections, run report, next-run recommendation)
-  ├── 11. Recommendation (personalized and popular sorting of shared routes)
-  ├── 12. Weather (Open-Meteo forecast and air quality briefing)
-  ├── 13. Challenges (distance goals, streaks, personal bests, lifetime quests)
-  ├── 14. Notifications (in-app notification list and FCM push)
-  └── 15. Telemetry (opt-in anonymous app events and a staff-only dashboard)
+  ├── 11. Live Run Coach (per-kilometer context validation and short Gemini coaching cue)
+  ├── 12. Recommendation (personalized and popular sorting of shared routes)
+  ├── 13. Weather (Open-Meteo forecast and air quality briefing)
+  ├── 14. Challenges (distance goals, streaks, personal bests, lifetime quests)
+  ├── 15. Notifications (in-app notification list and FCM push)
+  └── 16. Telemetry (opt-in anonymous app events and a staff-only dashboard)
 ```
 
 ```mermaid
@@ -87,154 +89,61 @@ flowchart LR
     Django -->|"send"| FCM
 ```
 
-The app also uses Open-Elevation and Android location sensors to display route slopes, track runs, and synchronize run summaries with the user profile and social screens. Voice guidance during a run uses Android's on-device `TextToSpeech`, so it needs no server call.
+The app also uses Open-Elevation and Android location sensors to display route slopes, track runs, and synchronize run summaries with the user profile and social screens. Rule-based navigation, hill, pace, and kilometer-summary cues are spoken with Android's on-device `TextToSpeech`. At each completed kilometer, the app additionally requests a short AI coaching cue from the backend; the returned text is spoken locally.
 
 #### Architectural Rationale
 
 - **Client-server architecture:** The backend handles geometric sampling, OSM data processing, AI calls, social data persistence, and run metrics. This keeps the mobile app focused on map interaction and UX.
 - **REST API:** A request-response model fits the workflow: user input is sent to the server, which returns route options, saved route lists, community data, and run summaries.
 - **Django backend:** Django provides the ORM, token authentication, model interoperability, and view structure needed for users, routes, groups, board posts, and community activity.
+- **LLM boundary:** Gemini calls are made only by the Django backend through `api/route_algorithm/llm.py`; the current default model is `gemini-3.1-flash-lite` and can be overridden with `GEMINI_MODEL`. The Google API key remains a server environment variable.
 - **Place search by language:** Korean searches use TMAP, which suits Korean locations. English searches use the Google Places API, which returns English and Korean names directly. Before this, English results were translated by Gemini in the request path, which took 4–8 seconds.
 - **TMAP POI integration:** TMAP provides place search suited to Korean locations. Route generation still runs on the OpenStreetMap walking network so the app can control waypoint placement and measure traffic signals and elevation on the same graph.
 - **Local street graph:** The Seoul walking graph is now maintained on the server and built via `python manage.py build_street_graph`, reducing dependency on volatile public map services and significantly improving generation speed.
 - **Iteration 3 growth:** The production workflow now includes route sharing, route reviews, run tracking, group-based activity, and community board interactions, so the backend supports both route planning and social training features.
-- **Iteration 4 growth:** The app now covers the whole training loop: plan a run, run it with guidance, review it, and get the next run. Social features (follow, invites, notifications) and daily-use features (calendar, weather, challenges) bring users back between runs.
-- **Deployment (Render):** The backend runs on Render as a gunicorn web service (1 worker, 4 threads, 120 s timeout) with a managed PostgreSQL database (`DATABASE_URL`, read with `dj-database-url`). WhiteNoise serves static files. The build script downloads the prebuilt Seoul street graph from a GitHub release, checks its SHA-256 hash, and unzips it, so the server does not need to build the graph itself. Secrets (Google, Google Places, Gemini, TMAP, Firebase) are set as Render environment variables. The service deploys from the `iteration-4-demo` branch.
+- **Iteration 4–5 growth:** The app covers the training loop: plan a run, follow rule-based navigation and pace guidance, receive a data-grounded AI cue after each kilometer, review the run, and get a next-run recommendation. Social features (follow, invites, notifications) and daily-use features (calendar, weather, challenges) support use between runs.
+- **Deployment (Render):** The backend runs on Render as a gunicorn web service (1 worker, 4 threads, 120 s timeout) with a managed PostgreSQL database (`DATABASE_URL`, read with `dj-database-url`). WhiteNoise serves static files. The build script downloads the prebuilt Seoul street graph from a GitHub release, checks its SHA-256 hash, and unzips it, so the server does not need to build the graph itself. Secrets (Google, Google Places, Gemini, TMAP, Firebase) are set as Render environment variables. The Render service deploys from the demo branch configured in the Render service settings. The deployment branch is an operational setting and should match the branch used for the final demo.
 
 ---
 
-### Prototype Findings (Iteration 1)
+### Design Evolution by Iteration
 
-#### 1. Features Tested and Results
+This section records decisions that explain the current architecture. Test plans, test cases, and test results are maintained in the separate Testing Documentation.
 
-- **OSM and TMAP routing:** Replaced mock routes with a walking route algorithm based on OSM data, combined with TMAP POI search.
-- **Gemini briefing:** Integrated `gemini-3.1-flash-lite` to generate concise pre-run briefings in Korean and English, with template-based fallback messages.
-- **Public map server latency:** Requests that fetch fresh OSM data can take a long time. A 35-second timeout returns an HTTP 503 response. Requests for cached data are much faster.
+#### Iteration 1: Route Generation Foundation
 
-#### 2. Design Changes Based on Findings
+- Replaced mock routes with routes computed on OpenStreetMap walking streets and added TMAP place search.
+- Added optional point-to-point routing through `end_point`; without a destination, the algorithm generates a loop.
+- Added `is_shortest_path` so the app can explain when the requested distance cannot be achieved and a shortest-path fallback is returned.
+- Kept LLM briefings on the backend, with a template fallback when the provider is unavailable.
 
-- **Route options:** Expanded route generation from loops based on a start point and distance to include point-to-point routes, using an optional `end_point`.
-- **Shortest-path fallback notice:** Added the `is_shortest_path` boolean field. The app uses it to notify users when the routing algorithm returns a shortest path instead of a route close to the requested distance, such as when the requested distance exceeds the available local network.
-- **Network permission handling:** Added debug-specific `ACCESS_LOCAL_NETWORK` handling for Android 17 emulator and local server connectivity.
+#### Iteration 2: Local Street Graph and Route Features
 
-#### 3. Planned Features for the Next Iteration
+- Replaced runtime dependence on public Overpass downloads for Seoul with a prebuilt local walking graph. This makes route generation less dependent on public-server availability.
+- Added server-side elevation data for route scoring and briefing, and client-side elevation profiles for slope coloring.
+- Added candidate scoring for distance fit, elevation, and signalized crossings. Seoul crossing data is maintained with the graph so route candidates can be compared using the same source.
+- Added a ground-truth route dataset and command as a repeatable way to compare computed route attributes with manually checked values; its measurements and test results are documented separately.
 
-- **Map integration:** Display interactive maps and route polylines in the Android app using the generated coordinates.
-- **Route information:** Add elevation profiles and traffic signal and crosswalk counts to route summaries.
+#### Iteration 3: Run and Community Data Model
 
----
+- Expanded `Route` from a generated display object into a reusable entity that can be saved, shared, reviewed, associated with a run, and attached to a running group.
+- Added route-run records and community entities rather than duplicating route geometry in each screen feature.
+- Added GPS/IMU sensor fusion and route-progress tracking for active runs. Field-device rendering constraints led to drawing a Canvas mask over the Naver map rather than clipping the underlying `SurfaceView`.
+- Stored localized route names so changing the app language does not leave saved/shared routes with stale display names.
 
-### Prototype Findings (Iteration 2)
+#### Iteration 4: Training and Community Workflows
 
-#### 1. Features Tested and Results
+- Added running-style profiles, LLM-generated run plans, editable pace sections, post-run reports, and next-run recommendations.
+- Added rule-based pace alerts, turn/hill voice cues, kilometer summaries, off-route detection, and automatic pause/resume. Tracking and guidance run independently of whether the run screen is currently visible.
+- Added free runs, run history, route recommendations, weather, challenges, private groups, invites, profiles, notifications, and consent-based telemetry.
+- Separated English place search into Google Places while retaining TMAP for Korean POI search, avoiding an LLM translation call for each English autocomplete result.
+- Field feedback led to GPS-accuracy-aware off-route thresholds, rejoin detection, stop-aware slow-pace alerts, and removal of inferred run-type labels from the user-facing plan.
 
-- **Account management:** Added sign-up, log-in, and log-out screens with validation in both the app and server. Google sign-in uses Credential Manager and server-side ID token verification. The server can revoke tokens, and the app returns to the log-in screen when a session expires.
-- **Elevation and traffic signals:** Added elevation analysis using Open-Elevation, including uphill sections and slope colors on the map. Traffic signals are counted from OSM nodes tagged `highway=traffic_signals`.
-- **Route scoring and options:** Candidates are scored using elevation gain, traffic signal count, and distance error. The app displays up to three options, each with a briefing based on its route data.
-- **Route naming:** Users can name and rename saved routes. Until a route is named, the app displays “start -> end [distance].”
-- **Local street graph:** Route generation in Seoul now takes about 0.1–2 seconds to retrieve map data. A fresh Overpass request previously took 35–64 seconds or failed.
+#### Iteration 5: Live Run AI Coaching
 
-#### 2. Design Changes Based on Findings
-
-- **Overpass dependency:** The public Overpass server returned “at capacity” errors, preventing end-to-end testing in new areas. We switched to a local Seoul graph built with `python manage.py build_street_graph`.
-- **Optional route name:** Requiring a name when saving (PR #11) prevented routes from being saved in the app. The name is now optional, and unnamed routes use a default display title (PR #14).
-- **Server-side elevation data:** The backend now measures elevation using Open-Meteo so that route scoring and briefings can use elevation data before returning a response. The app still uses Open-Elevation for slope details, so the reported values may differ slightly.
-- **Ground-truth setup (PR #22):** Added eight fixed routes in Seoul and a command to compare system measurements with values checked by hand. Before collecting ground-truth values, the system measurements revealed two issues:
-  - Traffic signals appear to be undercounted. Routes in central areas such as City Hall, Gangnam, and Hongdae return zero signals. The counter currently uses only nodes tagged `highway=traffic_signals` (4,927 in the Seoul extract). Signalized crossings use the `crossing=traffic_signals` tag (7,062), but that tag is dropped when the graph is built. In addition, multiple signal nodes at one intersection may be counted separately.
-  - Flat routes, including Yeouido Park and Banpo Hangang Park, show 25–35 m of elevation gain, which may be caused by noise in the elevation data.
-  - Traffic signal counting will be updated after ground-truth values are collected so that the effect of the change can be measured.
-
-#### 3. Planned Features for the Next Iteration
-
-- Run tracking (GPS, background recording, and run summaries) and run history.
-- Turn-by-turn voice guidance and route reviews.
-- LLM preference mapping to adjust route-scoring weights based on the user’s natural-language preferences.
-
----
-
-### Prototype Findings (Iteration 3)
-
-#### 1. Features Tested and Results
-
-- **Run tracking:** The Android app implements a foreground GPS/motion tracking service for start, pause, resume, and stop flows. It records elapsed time, cumulative distance, and current coordinates and supports route summaries for completed sessions.
-- **Social route workflows:** Shared routes are now first-class objects in the backend. Users can share a route, review it, filter and rank reviews, and browse route listings within the community tab.
-- **Running groups and community board:** The app includes nearby group discovery, group membership, route-specific group chats, and a board for posts, likes, scraps, comments, and reports. Group results also surface rank-based pacing information for members.
-- **Profile and my-page workflows:** Users can view profile metadata, saved routes, route runs, and upload/use avatars. My Page supports route naming and delete interactions for saved routes.
-- **AI-assisted in-app insight generation:** The system increasingly uses AI-generated route metadata and summary text in the request flow, including route briefings and contextual route/community descriptions.
-
-#### 2. Design Changes Based on Findings
-
-- **Route generation plus social context:** A route no longer exists only as a generated artifact. It can be saved, shared, reviewed, used in a group, and associated with a run summary, which required stronger referencing between route records and community artifacts.
-- **Group-first social layer:** Because users can discover and join nearby crews, the app needs route start metadata, distance-from-me calculations, and ranking summaries to help users evaluate a group before joining.
-- **Board and moderation design:** The community board required moderation-safe filtering rules, report thresholds, and content metadata such as likes, scraps, comments, and anonymous posts.
-- **Run-summary integration:** Completed runs are linked to route records and saved-route state, which makes it possible to surface both route-level and user-level activity in the app without duplicating route geometry.
-- **AI as an in-app layer, not only a formatter:** AI-generated text now influences the app experience beyond the route briefing itself, including descriptive route metadata and community-facing summaries.
-
-#### 3. Field Testing Findings and Design Changes
-
-Team members installed the app on real devices and ran the generated routes in person. The following issues were found and fixed:
-
-| Finding | Design change | Commit |
-|---|---|---|
-| GPS tracking updated slowly and drifted noticeably while running. | Added GPS/IMU sensor fusion (`RunFusion`). Step-detector and rotation-vector sensors update the position between GPS fixes, and each GPS fix corrects it. See *Key Algorithms §7*. | `201d60d` |
-| When the start point is already on a slope, a "flat" request could not return a flat route, and all candidates were penalized equally. In flat areas, a "hilly" request returned flat routes with no explanation. | Elevation scoring is now relative to the flattest candidate, stairs count toward hill preference, and the briefing explains when terrain makes the request impossible. See *Key Algorithms §3*. | `fbeb715` |
-| Saved and shared routes kept their Korean start/end names after the app language was switched to English. | Routes store English start/end names, and every route response returns names in the request language. The app re-translates already-selected places when the language changes. | `577e73e` |
-| The share button on the route result screen did nothing. | The button now opens a menu with two options: share to the community, or share to other apps with a Google Maps route link. Unsaved generated routes can be shared through `temporary_route_id`. | `9960449` |
-| Users could not repeat a route they had already run. | Added a "Run again" action to run history and saved-route details. It starts navigation on the same route. The runs API now returns route geometry. | `4c167e8` |
-| On the create-group screen, the keyboard covered the "Create" button and could not be dismissed. | Screens apply IME insets so bottom buttons stay above the keyboard. All text fields use a shared "Done hides keyboard" behavior. | `c77acdf` |
-| On real devices, the bottom of the run navigation map was rendered black. This did not happen on the emulator. | NaverMap is a SurfaceView, so clipping it to a rounded shape failed on devices. The map is now drawn full size, and a Canvas mask draws the rounded corners on top. | `6dcf50d` |
-| Community board posts took too much vertical space. | Board rows use less padding and a one-line preview. | `d492b9f` |
-
-Key lessons:
-
-- **Emulators hide device-specific problems.** Sensor behavior, GPS noise, and SurfaceView rendering could only be checked on real devices, so field runs are now part of our testing process.
-- **Language is part of the data model.** Translating only the UI was not enough. Place names must be stored and returned per language.
-
-#### 4. Planned Features for the Next Iteration
-
-- More advanced route and training personalization using user preferences, pace history, and past route behavior.
-- Better route quality adjustment based on real user feedback and route review signals.
-- Additional mobile polish for navigation, moderation, and activity dashboards.
-
----
-
-### Prototype Findings (Iteration 4)
-
-#### 1. Features Tested and Results
-
-- **Run coaching:** Users set a running style (purpose, preferred run types, comfortable pace, runs per week). Before a run, they describe their goal in a sentence ("easy 5k after yesterday's race"). The LLM turns it into a plan with a distance, a target pace band, and optional pace sections. After the run, the report compares each km split with the pace band of its section, adds a coach comment, and recommends the next run.
-- **Pace maker and voice guidance:** Route input has an optional pace maker: a target pace range (2:00–10:00 /km in 10-second steps) and switches for slow and fast alerts. The goal text can describe different paces for parts of the run ("last 1 km at 5:00"), which become editable pace sections. During a run, the app speaks pace alerts, turns (including U-turns), leaving and rejoining the route, upcoming uphill sections, the finish, and a summary at every kilometer. Free runs can use pace alerts without a route plan.
-- **Telemetry:** On first entering the route screen, the app asks once whether to share anonymous usage events. If the user allows it, the app sends the outcome and duration of route generation, place search, sign-in, pace plans, runs, and run reports, plus app crashes. Staff view the results on a dashboard. Users can turn it off in Settings.
-- **Guidance modes and free runs:** The run tab offers two modes: free run (no route) and route. In route mode, the destination is optional: without one the app makes a loop from the start, and with one it makes a route from the start to the destination. A free run is recorded as a new route, so it can be saved, shared, and run again.
-- **Off-route detection and auto-pause:** During navigation, the app warns the runner when they leave the route and records how often and how long. Runs pause automatically when the runner stops and resume when they start moving again.
-- **Follow and user profiles:** Users can open other users' profiles, follow them, and filter shared routes, groups, and posts to people they follow. Nicknames must now be unique.
-- **Private groups and invites:** Groups can be private with a password. Members can invite mutual followers, and an invite lets the user join without the password.
-- **Notifications:** Follows, group invites, joins, group messages, post likes and comments, and route reviews create in-app notifications and FCM push messages. Each type can be turned off. Users can delete their account.
-- **Calendar, weather, and challenges:** A calendar tab shows daily distance and joined group runs, with weather and fine-dust cards at the top. A challenge tab shows weekly and monthly distance goals, streaks, personal bests, and 24 lifetime quests.
-- **Route recommendation:** Shared routes can be sorted by a personalized "Recommended" score and by popularity. Post-run star ratings feed into the recommendation.
-- **Deployment:** The backend is deployed on Render, so the app can be tested on devices outside the local network.
-
-#### 2. Design Changes Based on Findings
-
-- **Selected distance wins over goal text (`97abe5f`):** The planned distance could come from the goal text or the LLM reply instead of the distance the user selected in the app. The selected distance now always takes priority, and the prompt tells the LLM that shorter distances in the text may describe intervals.
-- **Stuck in the off-route state (`97abe5f`):** When a runner rejoined the route behind the last matched point, the matcher only searched forward and kept reporting off-route. While off-route, the matcher now searches the whole route.
-- **Noisy GPS speed (`97abe5f`):** A single threshold for auto-pause flickered on and off. Auto-pause now uses hysteresis (pause at ≤ 0.5 km/h for 3 s, resume at ≥ 1.0 km/h for 2 s). Manual pause and auto-pause are tracked separately.
-- **Slow weather card (`eefb090`):** Waiting for a fresh location delayed the weather card. The app now shows the last saved briefing immediately, requests weather with the last known location, and refines it once the current location is available.
-- **False off-route warnings (`1961a55`):** In a physical-device run, imprecise GPS fixes landed more than 40 m from the route while the runner was still on it. The off-route and rejoin thresholds now widen with the reported GPS accuracy, and fixes less accurate than 60 m do not change the off-route state.
-- **Slow-pace alerts while stopped (`1961a55`):** Waiting at a crossing or walking triggered "too slow" alerts. A slow alert now also needs a speed of at least 3 km/h, and each of the slow and fast alerts plays at most once per pace section.
-- **Run type labels the runner did not ask for (`1961a55`):** The plan and report showed labels such as "Easy Run" that the LLM had guessed from distance or pace. The run type is now internal, the labels were removed from the UI, and the prompt tells the LLM not to name a run type the runner did not use.
-- **Auto-pause too slow to react (`1961a55`):** Auto-pause now starts after 2 seconds (instead of 3) at or below 0.5 km/h.
-- **Slow English place search (`76e92c4`):** English autocomplete took 4–8 seconds because Gemini translated every TMAP result. English search and the current-location lookup now use the Google Places API (about 0.3–0.5 s). Korean still uses TMAP.
-- **Badges became quests (`7043c03`):** Badges are now lifetime quests that show progress toward each target, displayed as a checklist, so users can see what to aim for next. Seven quests and weekly-streak counting were added at the same time.
-
-#### 3. Planned Features for the Next Iteration
-
-- Collect ground-truth values for the eight evaluation routes and report traffic-light and elevation accuracy.
-- Instrumented UI tests for the main flows (route generation, run navigation, run report).
-- Use run reports and ratings to tune route scoring and recommendation weights.
-- Check voice cues, pace alerts, and U-turn guidance in more physical-device runs.
-- Compare telemetry results with the initial targets (task success: route generation 90%, place search 85%, pace plans 90%, run reports 85%; average latency: 30 s, 3 s, 10 s, and 10 s) and revise the targets.
-- AI coaching advice at each kilometer, which was deferred in favor of rule-based voice guidance.
+- Added one backend LLM request at each completed kilometer. The request contains split pace history, elapsed time and distance, the active plan and next pace target, and nearby uphill summaries.
+- Kept GPS tracking, route matching, pause/resume, rule-based turn and hill cues, and kilometer split announcements local to Android. LLM latency cannot block those functions.
+- The backend validates and reduces the request to numeric running facts, builds a short Korean or English prompt, limits the response to a short spoken message, and returns an error if the model request fails. The app then skips the AI cue while preserving the ordinary split announcement.
 
 ---
 
@@ -421,6 +330,15 @@ The Iteration 3 backend serves social coordination and community-writing flows:
 - `GET /api/v1/runs/{run_id}/report/` returns the run report: distance, duration, average pace, splits with a status (`fast`, `slow`, `in_range`) and difference from the plan, off-route summary, the plan, a coach `comment`, and a `recommendation` for the next run (`rest_days`, `reason`, `plan`). The report is cached on the run and rebuilt when the request language changes.
 - `PATCH /api/v1/runs/{run_id}/` sets a post-run `rating` (1–5).
 
+#### Live Run Coaching API (Iteration 5)
+
+- `POST /api/v1/runs/live-coaching/` creates a short coaching cue for the next kilometer. The endpoint is called once per completed kilometer, up to 60 km per run.
+- The app sends `completed_km`, `distance_m`, `elapsed_s`, `split_paces_s` (completed one-kilometer paces in seconds per kilometer), `plan` (optional), `next_target_pace_min_s`, `next_target_pace_max_s`, and `upcoming_hills` (at most five `{distance_ahead_m, length_m}` summaries).
+- Within `plan`, the backend uses only `distance_m`, `pace_min_s`, `pace_max_s`, and up to 12 `{start_m, end_m, pace_min_s, pace_max_s}` pace segments. It validates numeric ranges and drops unrelated plan fields before prompt construction. The request does not need raw GPS coordinates or the runner's original free-text goal.
+- Successful response: `{"status":"success","data":{"message":"다음 구간도 차분한 호흡으로 이어가세요."}}`. Invalid input returns **400**; provider or response-validation failure returns **503** with a generic message.
+- The endpoint is rate-limited to 12 requests per minute. The live-coaching Gemini request has an 8-second timeout and no retry. It does not create a database record.
+- The Android client uses `ApiService.liveRunCoaching`, `LiveRunCoachRequest` / `LiveRunCoachResponse`, and `CoachRepository.liveRunCoaching` to make the request and unwrap the standard API envelope.
+
 #### Follow, Profile, and Invite APIs (Iteration 4)
 
 - `GET /api/v1/users/{username}/profile/` returns a public profile: nickname, status message, avatar, follower and following counts, `is_following`, and up to 20 of the user's shared routes, upcoming hosted groups, and non-anonymous posts.
@@ -596,6 +514,63 @@ Authorization: Token your-token
 
 ---
 
+### Database Model and Relationships
+
+Django models use the configured relational database (PostgreSQL on Render and SQLite for local development). Route geometry, pace plans, run splits, run reports, profile preferences, and notification preferences are stored in JSON fields where the shape can evolve without adding a column for each nested value. Live kilometer-coaching requests and responses are transient and are not persisted as separate records. `TelemetryEvent` is intentionally not linked to a user or device.
+
+```mermaid
+erDiagram
+    USER ||--o| PROFILE : has
+    USER o|--o{ ROUTE : creates
+    USER ||--o{ USER_SAVED_ROUTE : saves
+    ROUTE ||--o{ USER_SAVED_ROUTE : saved_as
+    USER ||--o{ ROUTE_RUN : records
+    ROUTE ||--o{ ROUTE_RUN : used_for
+    RUNNING_GROUP o|--o{ ROUTE_RUN : groups
+    ROUTE ||--o| SHARED_ROUTE : published_as
+    USER ||--o{ SHARED_ROUTE : shares
+    SHARED_ROUTE ||--o{ ROUTE_REVIEW : receives
+    USER ||--o{ ROUTE_REVIEW : writes
+    ROUTE ||--o{ RUNNING_GROUP : hosts
+    USER ||--o{ RUNNING_GROUP : hosts
+    RUNNING_GROUP ||--o{ GROUP_MEMBER : has
+    USER ||--o{ GROUP_MEMBER : joins
+    RUNNING_GROUP ||--o{ GROUP_MESSAGE : contains
+    USER ||--o{ GROUP_MESSAGE : sends
+    RUNNING_GROUP ||--o{ GROUP_INVITE : receives
+    USER ||--o{ GROUP_INVITE : invited_by
+    USER ||--o{ GROUP_INVITE : invited_user
+    USER ||--o{ POST : authors
+    POST ||--o{ COMMENT : has
+    USER ||--o{ COMMENT : writes
+    USER ||--o{ POST_LIKE : creates
+    POST ||--o{ POST_LIKE : receives
+    USER ||--o{ POST_SCRAP : creates
+    POST ||--o{ POST_SCRAP : saved_by
+    USER ||--o{ POST_REPORT : creates
+    POST ||--o{ POST_REPORT : reported_as
+    USER ||--o{ COMMENT_REPORT : creates
+    COMMENT ||--o{ COMMENT_REPORT : reported_as
+    USER ||--o{ FOLLOW : follows_as_follower
+    USER ||--o{ FOLLOW : followed_as_followee
+    USER ||--o{ NOTIFICATION : receives
+    USER ||--o{ DEVICE_TOKEN : registers
+    TELEMETRY_EVENT {
+        string event_name
+        string outcome
+        int duration_ms
+        string app_version
+        datetime received_at
+    }
+    ELEVATION_CACHE {
+        string coordinate_key PK
+        float elevation_m
+        datetime cached_at
+    }
+```
+
+`ElevationCache` is keyed by rounded coordinates and is independent of user-owned route data. `TelemetryEvent` is an aggregate event record without user, device, location, or free-text columns. Django's built-in user model is shown as `USER`; many-to-many relations such as group membership, follows, and post reactions are implemented with explicit through models.
+
 ### Key Algorithms & Component Design
 
 #### 1. Geometric Waypoint Sampling
@@ -714,9 +689,9 @@ Each GPS fix corrects the predicted position with a one-dimensional Kalman updat
   - While a run is active, a "Running: distance, time" bar is shown above the bottom navigation. Tapping it, the center Run tab, or the run notification opens the run screen. The notification reopens the existing app instance (`SINGLE_TOP | CLEAR_TOP`).
   - Starting another run while one is active keeps the current run and shows "A run is already in progress."
 
-#### 10. Pace Alerts and Voice Guidance (Iteration 4)
+#### 10. Rule-Based Pace Alerts and Voice Guidance (Iteration 4; extended in Iteration 5)
 
-All voice guidance is rule-based and spoken on the device with `TextToSpeech` in the tracking service. No LLM is called during a run. Pace alerts and kilometer summaries are computed in the tracking service. Route and uphill cues are computed in `RunViewModel`, which collects the tracking service's metrics, so all cues keep playing when the run screen is closed and are not repeated when it opens again. Cues stop when the run ends.
+Rule-based pace alerts, route and turn guidance, uphill warnings, finish cues, and kilometer summaries are computed locally and spoken with Android `TextToSpeech`; these functions do not call the LLM. Route and uphill cues are computed in `RunViewModel`, which observes tracking metrics, and remain active when the run screen is closed. Iteration 5 adds a separate asynchronous LLM request after each completed kilometer; see *Key Algorithms §16*. Failure or latency of that request does not stop the run or suppress the ordinary split summary.
 
 - **Pace alerts** (`PaceAlertController`): Only the alerts the runner turned on are used. The current pace comes from the GPS speed.
   - "Too slow": the pace is at least 30 s/km slower than the top of the band, and the runner moves at 3 km/h or faster.
@@ -801,6 +776,30 @@ The `recommended` sort scores each shared route as a weighted average of the fac
 
 ---
 
+#### 16. Live Run AI Coaching (Iteration 5)
+
+- **Trigger:** `RunViewModel.onMetrics` first calls the normal rule-based announcement handler and then checks for a completed kilometer. `lastCoachedKilometer` prevents duplicate requests for the same split. The request uses split timestamps already produced by `RunSplitTracker`; consecutive cumulative times are converted into individual kilometer paces.
+- **Context assembly:** The ViewModel selects the pace section containing the next kilometer boundary, falling back to the overall plan pace range. It selects up to five planned uphill sections within 2 km of the next section and sends their distance ahead and length. Free runs can request advice without a pace plan; in that case the prompt is instructed to use the split trend only.
+- **Asynchronous execution:** The request runs in `viewModelScope`, behind a `Mutex` so coaching calls are serialized. Jobs are cancelled when the run session ends or changes, and a session identifier prevents a late response from speaking during a later run. The GPS tracking and ordinary voice cues do not wait for the LLM.
+- **Backend validation and prompt:** `validate_live_coach_request` checks types, ranges, at most 60 completed kilometers, at most 12 plan pace segments, and at most five hill summaries. It constructs a reduced context instead of forwarding arbitrary JSON. `build_live_coach_prompt` asks Gemini for one or two short sentences in the app language, grounded only in supplied facts, with practical advice for the next kilometer. It explicitly prohibits invented targets, distances, hills, or claims about how the runner feels, and avoids telling the runner to sprint or run through pain.
+- **Provider and limits:** The backend uses the shared Gemini adapter in `api/route_algorithm/llm.py`, with `GEMINI_MODEL` or default `gemini-3.1-flash-lite`, an 8-second timeout, and no retry for this live endpoint. The server limits requests to 12 per minute. The response cleaner strips formatting and keeps at most two sentences; invalid or empty output becomes an LLM error and a **503** response.
+- **Speech and failure behavior:** The regular kilometer distance/time/pace summary is spoken by the foreground tracking service. The AI response is appended to the same on-device TextToSpeech queue when it arrives. If the request fails, is invalid, is cancelled, or arrives after the run ends, the app omits that coaching cue; tracking and the regular summary continue.
+- **Data boundary:** The live endpoint receives pace and plan facts, not GPS coordinates, route geometry, account identifiers, or the original natural-language goal. The endpoint does not save the context or response to the database. This live coaching call is not currently a separate telemetry event.
+
+```mermaid
+flowchart TB
+    Metrics["RunTrackingService: metrics and split times"] --> VM["RunViewModel: detect kilometer and assemble context"]
+    VM --> Repo["CoachRepository / Retrofit ApiService"]
+    Repo --> View["Django coach view: validate request and rate limit"]
+    View --> Service["live_run_coach service: prompt and response validation"]
+    Service --> Gemini["Gemini API"]
+    Gemini --> Service
+    Service --> Repo
+    Repo --> VM
+    VM --> TTS["TextToSpeech queue: speak AI cue after response"]
+    Metrics --> TTS0["Foreground service: ordinary split summary"]
+```
+
 ### Client UI Architecture (Android)
 
 <img alt="image" src="https://github.com/user-attachments/assets/6b3c8d79-1a74-40af-96df-2cad27941a52" />
@@ -847,7 +846,7 @@ UI implementation rules from field testing:
 - **Keyboard:** The root layout consumes window insets and form screens apply `imePadding()`, so bottom action buttons stay visible above the keyboard. Text fields use a shared helper (`doneKeyboardOptions` / `hideKeyboardActions`) so that pressing Done hides the keyboard and clears focus.
 - **Map corners:** NaverMap must not be clipped with a rounded `Surface`, because this renders black on real devices. Rounded corners are drawn with a Canvas mask on top of the map.
 
-#### Iteration 4 Navigation
+#### Final Navigation (Iteration 5)
 
 After login, the app opens on a five-tab bottom bar:
 
@@ -882,6 +881,103 @@ The Iteration 3 UI is no longer limited to route generation. It now includes a c
 
 ---
 
+#### Live Coaching Interaction During a Run
+
+At each whole-kilometer milestone, the tracking service publishes the elapsed split. `RunViewModel` speaks the existing kilometer summary through the foreground service and independently starts a coaching request. When the backend reply arrives, the app adds it to the TextToSpeech queue. Location updates, route progress, pause/resume, off-route detection, and navigation cues continue while the request is in flight.
+
+```mermaid
+sequenceDiagram
+    participant Tracking as Tracking service
+    participant VM as RunViewModel
+    participant AndroidData as CoachRepository / ApiService
+    participant Backend as Django coach service and Gemini
+    participant TTS as On-device TextToSpeech
+    Tracking->>VM: Metrics and completed split times
+    Tracking->>TTS: Speak regular kilometer summary
+    VM->>VM: Detect new whole-km split and assemble context
+    VM->>AndroidData: LiveRunCoachRequest with pace/plan/hill facts
+    AndroidData->>Backend: POST /api/v1/runs/live-coaching/
+    Backend->>Backend: Validate and build a language-specific prompt
+    Backend-->>AndroidData: Success envelope with short coaching message
+    AndroidData-->>VM: Coaching message
+    VM->>TTS: Append the AI cue to the speech queue
+```
+
 ## 4. Design Patterns
 
-*(To be documented in detail during Iteration 5.)*
+The patterns below are present in the final Android and Django implementation. “Service Layer” is an architectural pattern, and MVVM is an application architecture pattern; both are included because the course guideline explicitly accepts architectural patterns such as client-server and MVVM. The Repository Pattern is also used on Android. Pattern names are used only where the code has the corresponding structure; provider selection is not described as Strategy because the current LLM adapter has one concrete Gemini implementation.
+
+### 4.1 MVVM-Style Presentation Pattern (Android)
+
+- **Implementation:** `android_app/app/src/main/java/com/example/runtime/ui/route/RunViewModel.kt`, `RouteViewModel.kt`, and Compose screens such as `RunNavigationScreen.kt` and `RouteInputScreen.kt`.
+- **Problem:** Route planning and an active run involve asynchronous calls, GPS-derived state, pace targets, and navigation cues. Keeping those transitions inside composable functions would couple rendering to business operations and make state transitions harder to test.
+- **Why this pattern:** The team keeps screen-facing state and orchestration in Android `ViewModel` classes while Compose renders the current state. This fits the lifecycle of screens and coroutine-based work better than making composables own long-running tasks or directly call Retrofit.
+- **Key roles:**
+  - **View:** Compose screens render the route/run state and forward user actions.
+  - **ViewModel:** `RouteViewModel` and `RunViewModel` own screen state and coordinate repositories, tracking metrics, and coaching events.
+  - **Data/model components:** DTOs represent API data; repositories access API operations; `RunTrackingService` publishes sensor and run metrics.
+- **Benefit:** UI rendering is separated from request orchestration, and ViewModel behavior can be exercised with fake API implementations and unit tests. During live coaching, `RunViewModel` detects a new split and starts an asynchronous request without blocking GPS tracking.
+- **Core code (`RunViewModel.kt`):**
+
+```kotlin
+var routeProgress by mutableStateOf(RouteProgress(0.0, Double.POSITIVE_INFINITY, 0.0))
+    private set
+
+if (target != null && result == null) {
+    announce(metrics)
+    requestKilometerCoaching(metrics)
+}
+```
+
+### 4.2 Repository Pattern (Android Data Access)
+
+- **Implementation:** `android_app/app/src/main/java/com/example/runtime/data/repository/CoachRepository.kt`; related examples include `RouteRepository.kt` and `CommunityRepository.kt`.
+- **Problem:** ViewModels need to use several HTTP endpoints and handle the common response envelope. Calling Retrofit methods directly throughout the UI layer would spread request construction and response-unwrapping logic across screens.
+- **Why this pattern:** A repository provides a feature-oriented API to ViewModels while hiding the Retrofit interface and response handling. It was chosen over direct calls from Compose/ViewModels to keep the UI independent of endpoint details. The repository accepts `ApiService` in its constructor, so tests can supply a fake implementation without a live server.
+- **Key roles:**
+  - **Client:** `RunViewModel` / `RouteViewModel` request a domain operation.
+  - **Repository:** `CoachRepository` exposes operations such as `liveRunCoaching` and `planRun`.
+  - **Remote data source:** `ApiService` declares Retrofit endpoints; `ApiClient` configures Retrofit, authentication, language, and logging interceptors.
+  - **Data contracts:** `LiveRunCoachRequest` and `LiveRunCoachResponse` in `Dto.kt` serialize the API payload.
+- **Benefit:** Networking concerns are centralized per feature, ViewModels do not depend on raw HTTP details, and repository tests can inject `FakeApiService`.
+- **Core code (`CoachRepository.kt`):**
+
+```kotlin
+class CoachRepository(private val api: ApiService = ApiClient.api) {
+    suspend fun liveRunCoaching(request: LiveRunCoachRequest): LiveRunCoachResponse =
+        api.liveRunCoaching(request).requireData()
+}
+```
+
+### 4.3 Backend Service Layer Pattern
+
+- **Implementation:** `backend/api/views/coach.py`, `backend/api/services/live_run_coach.py`, and the shared provider adapter in `backend/api/route_algorithm/llm.py`.
+- **Problem:** The live endpoint must validate a client request, construct a prompt from trusted numeric facts, call an external model, constrain spoken output, and map failures to an HTTP response. Putting all of this in the Django view would mix HTTP concerns with coaching and provider logic; implementing the model call in Android would expose credentials and duplicate prompt rules.
+- **Why this pattern:** The Django view handles the HTTP boundary and rate limit, while the service owns domain validation, context reduction, prompting, and output cleanup. The shared LLM adapter owns provider transport and configuration. This keeps API-specific and AI-specific responsibilities separate.
+- **Key roles:**
+  - **Controller/view:** `live_run_coaching` validates request shape and maps success or failure to HTTP status/envelope.
+  - **Domain service:** `validate_live_coach_request`, `build_live_coach_prompt`, and `generate_live_coaching` enforce limits and create a short response.
+  - **Provider adapter:** `generate_text` calls the configured Gemini API using the server-side key.
+- **Benefit:** Prompt and validation rules are independently unit-testable; the mobile app does not receive the provider secret; external model errors become a stable `503` API response.
+- **Core code (`coach.py`):**
+
+```python
+context, error = validate_live_coach_request(request.data)
+if error:
+    return _error(error, status.HTTP_400_BAD_REQUEST)
+try:
+    message = generate_live_coaching(context, request_language(request))
+except LLMError:
+    return _error("Live coaching is temporarily unavailable.", status.HTTP_503_SERVICE_UNAVAILABLE)
+```
+
+### 4.4 Reactive State Observation
+
+Run data is published from `RunTrackingService` using `StateFlow` (`metrics`, `trail`, and `splitTimes`). Compose screens collect those flows with `collectAsState()`, so a new sensor or split update causes the relevant UI to recompose. This is the observer-style part of the Android state flow; it is not a separate hand-written Observer hierarchy.
+
+### 4.5 Patterns Considered but Not Claimed
+
+- The current Gemini adapter is a shared provider utility, but the source does not define interchangeable provider implementations behind a common interface. Therefore it is not documented as the Strategy Pattern.
+- The Django ORM is used directly by service/view modules; no independent repository abstraction is claimed for backend database access.
+- Testing plans and test results belong in the separate Testing Documentation, not in this design-pattern section.
+
