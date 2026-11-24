@@ -274,6 +274,27 @@ Iteration 4 uses Gemini for run plans, coach comments, and next-run recommendati
 
 English place search no longer uses Gemini in the request path. Google Places responses are mocked in `test_places.py`. The real API was checked by hand on 2026-11-18: 0.42–0.51 s for search and 0.27 s for the current-location lookup.
 
+
+### Iteration 5: Live Kilometer Coaching (2026-11-24)
+
+The app requests a short Gemini coaching cue after each completed kilometer. The request contains completed split paces, the pace plan, the next section's target pace, and nearby uphill information. It does not include GPS coordinates. The app speaks the existing rule-based kilometer summary immediately, then adds the AI response to the text-to-speech queue when it arrives. A failed AI request does not stop route guidance or the regular kilometer summary.
+
+#### Automated Tests
+
+- Backend: `python manage.py test api.tests.test_live_run_coach` — 9 tests passed.
+- Android: `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug --console=plain` — passed.
+- Android tests cover sending the coaching context once at a kilometer milestone and skipping coaching after the run finishes.
+
+#### Manual LLM Output Review
+
+The management command `python manage.py preview_live_run_coaching --call` provides 15 synthetic scenarios and prints one real Gemini response for each. The scenarios cover steady pacing, sustained slower pacing, a fast start followed by a slowdown, pace changes, free runs without a plan, interval sections, and upcoming hills. The command does not create database records. Because it makes real API calls, it must be run explicitly with `--call`.
+
+All 15 scenario outputs were reviewed manually. One request timed out with a 20-second timeout; after raising the test timeout to 30 seconds, the remaining scenarios returned outputs. The generated wording varied between calls, so the review checked whether the advice was relevant rather than matching exact expected text.
+
+#### Findings
+
+The model often used the recent pace trend and next target to suggest a controlled effort. Some responses were generic, and nearby uphill information was not mentioned consistently. These findings are recorded for future prompt review; the manual output review is not a deterministic quality test.
+
 ## 4. Acceptance Testing (Starting in Iteration 3)
 
 
