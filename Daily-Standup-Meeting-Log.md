@@ -224,18 +224,16 @@
 - **Goal:** Check Iteration 5 tasks and deadlines
 
 
-* **Iteration 5 Timeline:**
+* **Iteration 5 (& After) Timeline:**
   * **11/25:** TA Meeting (User Analysis Discussion)
   * **By 11/29:** Beta testing plan, One store registration complete
   * **11/30:** Alpha testing (in-class)
   * **By 12/2:** Alpha/Beta slot sign-up due
   * **By 12/4:** iter5 documentation, UAT round 2 snapshot
-
-After iter 5,
-    * **12/7 - 12/11:** Beta testing
-    * **By 12/11:** Poster submission
-    * **By 12/13:** Final submission, Release readiness report
-    * **12/11:** Poster presentation
+  * **12/7 - 12/11:** Beta testing
+  * **By 12/11:** Poster submission
+  * **By 12/13:** Final submission, Release readiness report
+  * **12/11:** Poster presentation
 
 
 * **Task Allocation:**
