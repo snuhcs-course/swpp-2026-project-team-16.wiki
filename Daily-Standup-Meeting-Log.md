@@ -214,3 +214,40 @@
   * **Yewon (PM):** Register the app on ONE store (11/22).
 
 * **Deadline:** Fixes by Monday (11/16).
+
+
+
+
+## Log #10 : 2026-11-23 (Iteration 5 Kickoff)
+- **Date:** 2026-11-23
+- **Attendees:** Soonyoung Park(PM), Yewon Lee
+- **Goal:** Check Iteration 5 tasks and deadlines
+
+
+* **Iteration 5 Timeline:**
+  * **11/25:** TA Meeting (User Analysis Discussion)
+  * **By 11/29:** Beta testing plan, One store registration complete
+  * **11/30:** Alpha testing (in-class)
+  * **By 12/2:** Alpha/Beta slot sign-up due
+  * **By 12/4:** iter5 documentation, UAT round 2 snapshot
+
+After iter 5,
+  * **12/7 - 12/11:** Beta testing
+  * **By 12/11:** Poster submission
+  * **By 12/13:** Final submission, Release readiness report
+  * **12/11:** Poster presentation
+
+
+* **Task Allocation:**
+  * **Soonyoung (PM):**
+    * **Real-Time AI Coaching Implementation:** Per-Kilometer LLM Coaching -  Implement real-time LLM API calls at every 1 km interval, passing the user's current run metrics and workout plan to generate actionable form/pace advice for the upcoming segment.
+  * **Yewon:**
+    * **UAT Feedback & Bug Fixes:**
+      * Route Generation Latency - Reduce the long loading time (~1 minute) during route generation.
+      * Offline Run Save Issue - Fix the bug where run records fail to save and remain stuck on the "Save Failed" screen after toggling the network off and back on.
+      * Auto-Pause Network Error - Fix the issue where the "Cannot connect to server" error message pops up alongside the "Create a loop route to starting point" button screen while in auto-pause mode.
+      * Guest Mode Run Limit (Clarification) - Once a user completes a run while not logged in (Guest mode), subsequent test runs are blocked. (Note: Currently, guest users appear to be restricted to a single run, preventing further testing of the guest summary/login prompt flow without resetting app data).
+      * Validation Message UX - Improve form validation UX for sign-up (duplicate nickname, missing required fields) by displaying pop-up alerts or auto-scrolling to the error message location.
+      * Activity Goal Visualization - Update the weekly/monthly distance goal display from plain text (0km of 10km) to visual progress rings, ensuring Goal reached! appears upon completion.
+      * Group Creation Error Handling: Display an explicit error message when group creation is blocked (currently fails silently without feedback).
+      * Offline Error Messaging: Distinguish client-side network disconnection from server errors (display "Unstable internet connection" instead of "Server error" when Wi-Fi is turned off).
