@@ -232,10 +232,10 @@
   * **By 12/4:** iter5 documentation, UAT round 2 snapshot
 
 After iter 5,
-  * **12/7 - 12/11:** Beta testing
-  * **By 12/11:** Poster submission
-  * **By 12/13:** Final submission, Release readiness report
-  * **12/11:** Poster presentation
+    * **12/7 - 12/11:** Beta testing
+    * **By 12/11:** Poster submission
+    * **By 12/13:** Final submission, Release readiness report
+    * **12/11:** Poster presentation
 
 
 * **Task Allocation:**
