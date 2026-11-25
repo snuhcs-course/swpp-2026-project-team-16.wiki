@@ -9,6 +9,7 @@
 | v0.2.0 | 2026-11-06 | Iteration 3: updated the release overview with the live coverage report, AI-module validation notes, and acceptance testing findings for the deployed app | Anton |
 | v0.3.0 | 2026-11-20 | Iteration 4: added test owners for new features, results and coverage by layer from `iteration-4-demo` (`4ab8312`), the failing telemetry dashboard test, AI module tests for run coaching, and acceptance testing on emulators, the Render server, and physical-device runs | Yewon Lee |
 | v0.4.0 | 2026-11-24 | Added the Iteration 5 alpha/beta testing plan and Live Kilometer Coaching testing  | SoonYoung Park |
+| v0.4.1 | 2026-11-25 | Updated feedbacks on Alpha & Beta Testing  | SoonYoung Park |
 
 ---
 
@@ -340,17 +341,17 @@ Summary for Iteration 4:
 
 ### Goals
 
-Alpha testing will check whether first-time users can complete the main RunTime tasks with the help provided in the app. We will use the results to find confusing screens, setup problems, and functional bugs before beta testing.
+Alpha testing on November 30 is a rehearsal for beta testing. In addition to checking whether first-time users can complete RunTime's main tasks, the team will verify that consent-based telemetry is recorded, uploaded, and visible in the staff dashboard. Alpha findings will be used to fix setup, usability, functional, and telemetry issues before beta begins.
 
-Beta testing will check whether the app works for users outside the development team in their usual environments. We will collect task completion, usability feedback, and bug reports, then prioritize and verify fixes before the iteration ends.
+Beta testing will check whether the app works for users on their own Android phones and networks. The team will combine aggregated telemetry with task observation and tester feedback to assess reliability, the usefulness of AI-assisted running features, and how RunTime compares with apps testers already use.
 
 ### Alpha Testing Plan
 
 #### Participants and Setting
 
 - **Date:** Monday, November 30, 2026, in-class.
-- **Participants:** Students assigned to test RunTime through the in-class alpha testing process. We expect approximately 3-4 testers.
-- **Setting:** Testers will use the app during the scheduled class session. Our team members will be available for setup issues but will avoid guiding testers through the tasks unless they are blocked.
+- **Participants:** Students assigned to test RunTime through the in-class alpha testing process; approximately 3-4 testers are expected.
+- **Setting:** Team memebers can help with installation or a blocker, but should not guide normal task completion.
 - **App version:** The team will provide the APK built from the Iteration 5 candidate commit. The exact version and commit will be recorded before testing.
 
 #### Tester Requirements
@@ -373,67 +374,119 @@ Beta testing will check whether the app works for users outside the development 
 
 **Total estimated execution time: 25-30 minutes.**
 
-For each scenario, the observer will record whether it was completed without help, completed with help, or not completed. They will also record the time taken, points of confusion, visible errors, and any steps where the tester hesitated.
+For each scenario, an observer records whether it was completed independently, completed with help, or not completed; time on task; visible errors; and points of confusion.
+
+#### Alpha Telemetry Rehearsal
+
+Telemetry is consent-based. At least one alpha tester should opt in so the team can perform an end-to-end telemetry check. A tester who does not opt in can still complete the scenarios and give feedback. The team must not pressure testers to enable sharing.
+
+Telemetry payloads are limited to event name, outcome, duration, coarse failure category, and app version. They are not intended to include account identifiers, GPS or route coordinates, place names or search text, written plans, credentials, device IDs, or crash messages/stack traces. Events are queued on the device while offline and uploaded in batches. The backend stores accepted events in the telemetry event table; staff can inspect aggregate results at `/telemetry/dashboard/` using a Django account with `is_staff=True` (the app login alone does not grant dashboard access).
+
+| Core story | Expected telemetry events | Measures available | Storage and alpha verification |
+| --- | --- | --- | --- |
+| S1 Account creation/sign-in | `authentication` | Outcome, duration, coarse failure category, app version | Backend telemetry event table and staff dashboard. After an opted-in test, confirm the event arrives and its outcome/version are visible. Do not enter credentials in telemetry. |
+| S2 Place search and route generation | `place_search`, `route_generation` | Outcome, duration, coarse failure category, app version | Confirm a search event and route-generation event are uploaded and visible. Compare counts and outcomes with the observer’s scenario sheet. Search terms and location names must not appear in the event payload. |
+| S3 Pace plan | `pace_plan` | Outcome, duration, coarse failure category, app version | Confirm a pace-plan event is visible after generation; compare outcome/duration to the observed attempt. The written goal and pace text must not appear in telemetry. |
+| S4 Run tracking | `run_session` | Session outcome and duration, coarse failure category, app version | Confirm the run-session event is visible after finishing or leaving the session. GPS coordinates and route geometry must not be present. |
+| S5 Run review | `run_report` | Outcome, duration, coarse failure category, app version | Confirm a report event is uploaded and visible after the summary is opened/generated. |
+| Any scenario | `app_crash` when the app's uncaught-exception handler records one | Crash event count and app version; no crash text or stack trace | Confirm a deliberately induced crash is **not** required. If a crash occurs naturally, verify the aggregate event appears; do not create unsafe test conditions. |
+
+**Alpha check procedure:**
+
+1. Record the APK version/commit, and have one tester enable usage-stat sharing through the in-app consent flow.
+2. Complete S1–S5. Note scenario start/end times and visible outcomes on the observer sheet.
+3. Allow the app to upload queued events while online. Check the staff dashboard and backend records for the expected event types, outcomes, durations, failure categories (when applicable), and app version.
+4. Compare event counts/outcomes with the observer sheet. Check that payloads do not contain prohibited personal or location data. Also verify that a tester who declines sharing can still use the app and submit feedback.
+5. Record missing, duplicate, delayed, or incorrect events as telemetry bugs and resolve them before relying on beta metrics.
+
+**Coverage limitation to verify before beta:** the current telemetry event list does not include a dedicated `live_coaching` event. During alpha, verify live coaching by checking the audible cue against the run scenario and record timeouts/failures in the observer sheet. If beta evaluation needs per-coaching-call completion and latency metrics, add and test a privacy-limited event before beta; do not infer those metrics from `run_session` alone.
 
 #### Alpha Feedback and Issue Handling
 
-Testers will be asked to complete a short feedback form after the scenarios. It will ask about task completion, confusing steps, perceived usefulness, and any errors. A 1–5 rating may be used for ease of use and confidence in the result.
+After the scenarios, testers complete a short form covering task completion, confusing steps, perceived usefulness, and errors. Use 1–5 ratings for ease of use and confidence in results, plus a free-text response about the most useful and least clear part.
 
-The team will record bugs in the project issue tracker and classify them as follows:
+Classify reports as:
 
-- **Blocker:** A core task cannot be completed, or the app cannot be used.
-- **Major:** A core task works only with a workaround or gives a misleading result.
-- **Minor:** A task can be completed, but the experience is confusing or inconvenient.
-- **Cosmetic:** A visual or text issue that does not prevent task completion.
+- **Blocker:** A core task cannot be completed or the app cannot be used.
+- **Major:** A core task needs a workaround or produces a misleading result.
+- **Minor:** The task works, but the experience is confusing or inconvenient.
+- **Cosmetic:** A visual or wording issue that does not prevent task completion.
 
-The team will prioritize Blocker and Major issues before beta testing. Fixes will be verified against the reported steps and recorded in the issue tracker.
+Prioritize Blocker and Major issues before beta. Verify each fix against the reported steps and record the result in the issue tracker.
 
 ### Beta Testing Plan
 
-#### Participants, Schedule, and Release
+#### Intended Testers, Recruitment, and Schedule
 
 - **Period:** Monday, December 7 through Friday, December 11, 2026.
-- **Participants:** Target five beta testers who are not members of the RunTime development team.
-- **Setting:** Testers will install and use the app on their own Android phones and networks, without a team member guiding them through normal tasks.
-- **Distribution:** By OneStore Download (If the registration went wrong, our team will provide a versioned APK built from the Iteration 5 beta commit through a GitHub Release or the course-approved download link. The release notes will include the version, commit SHA, installation steps, and known limitations.)
-- **Supported devices:** Android 13 (API 33) or later. iOS is not supported.
-- **Network and permissions:** Internet access is required. Location access is required for run tracking; other permissions should be granted only when the app requests them for a feature the tester chooses to try.
-- **Safety:** Testers should use a safe public route and should not interact with the phone while running.
+- **Target:** Five testers outside the development team who run at least once per week, ideally university students or working adults. Include a mix of current running-app users and runners who mainly track runs with a basic phone/watch app.
+- **Recruitment status:** `[N of 5 confirmed]`; update this number before presenting/submitting the plan. Record recruitment source and confirmation status in the team’s planning notes, not in telemetry.
+- **Setting:** Testers use their own supported Android phones and networks without a team member guiding routine use.
 
-#### Beta Tasks
+#### Release and Device Requirements
 
-Testers will be asked to use the app for at least one complete route-and-run session during the testing period:
+- **OneStore:** The current submission was rejected; the team plans to request a review again. If approval is not available by alpha/beta distribution, provide a versioned APK directly through a GitHub Release or course-approved download link.
+- APK release notes include version, commit SHA, install steps, and known limitations.
+- **Supported device:** Android 13 (API 33) or later; one supported Android phone is sufficient. iOS is unsupported.
+- Internet is required for account, maps, route, and AI functions. Location is required for run tracking.
+- Use a safe public route; testers should not interact with the phone while running.
+
+#### Beta Procedure and Data Collection
+
+Each tester is asked to complete at least one route-and-run session during the week:
 
 1. Sign up or log in.
-2. Search for a public starting place and generate a route.
-3. Try the pace plan, including editing the suggested plan if desired.
-4. Start a short run or walk and check location tracking and live run information.
-5. Finish the activity and review the summary.
+2. Search a public starting place and generate a route.
+3. Create or edit a pace plan.
+4. Start a short run or walk and try location tracking and live coaching.
+5. Finish the activity and review the run summary.
+6. Submit the beta feedback form, including optional comparison with the running app they normally use.
 
-Testers may also use other app features and report anything that seems broken or unclear. They are not required to run a particular distance or share a route from a private location.
+The team will derive:
 
-#### Feedback and Success Measures
+- Task completion rate and independent completion rate for route generation, pace planning, run tracking, and run review.
+- Time on task and failure categories from consented aggregate telemetry, checked against tester reports.
+- Whether generated routes and editable pace plans feel usable for a real run.
+- Whether the AI briefing, pace plan, live coaching, and post-run feedback are relevant, understandable, and worth using.
+- Perceived differences from the tester’s current running app, including what RunTime does better, worse, or uniquely.
+- Satisfaction and confidence ratings, plus the most important requested improvement.
 
-Testers will submit feedback through the team’s beta feedback form or issue tracker. The form will ask for:
+**Feedback questions:**
 
-- Which tasks they completed and which they could not complete.
-- Any errors, unexpected behavior, or confusing instructions.
-- Whether route generation, pace planning, run tracking, and the run summary worked as expected.
-- The device model and Android version, if reporting a technical issue.
-- Optional ease-of-use and usefulness ratings.
+- “Was the generated route and pace plan practical for the run you wanted to do? What would you change?”
+- “Compared with the running app you normally use (if any), what felt more useful or less useful in RunTime?”
+- “Was the AI coaching relevant and easy to act on while running? Give one example or explain why not.”
+- “How satisfied were you overall (1–5), and what is the one change that would most increase your likelihood of using RunTime again?”
 
-The team will use the following targets to assess the beta:
+#### Beta Success Measures
 
-- At least 80% of testers complete the core route-generation and run-review tasks without direct help.
-- No unresolved Blocker issue remains at the end of beta testing.
-- Every reported Blocker or Major issue has a recorded triage decision, such as a verified fix, a documented workaround, or a decision to defer it with a reason.
-- Feedback about pace-plan clarity and run tracking is reviewed before the final release decision.
+- At least 80% of testers complete route generation and run review without direct help.
+- No unresolved Blocker issue remains at the end of beta.
+- Every reported Blocker or Major issue has a recorded triage decision: verified fix, documented workaround, or reason for deferral.
+- Review all tester feedback on route/pace-plan usefulness, AI coaching usefulness, satisfaction, and comparison with existing apps before the final release decision.
+- Report telemetry only as an aggregate diagnostic; do not use a small sample to claim broad statistical significance.
 
-Telemetry is a key measurement method for beta testing. RunTime includes telemetry for important app flows, and the team will use aggregated events alongside tester feedback to evaluate task completion and reliability. Testers will be asked to review the in-app usage-stat sharing setting. Events are sent only when a tester has enabled sharing; testers who leave it disabled can still participate, and their feedback will be collected through the form. Before beta testing, the team will verify that events reach the deployed backend and that the staff dashboard displays them correctly. Telemetry will not include exact home locations or other unnecessary personal information.
+Telemetry remains consent-based during beta. Testers can participate and submit feedback even if sharing is off. Use the same event-to-dashboard checks rehearsed during alpha. Do not collect exact home locations or other unnecessary personal information.
+
+#### Server Operation and Failover
+
+- **Owner:** Lee Yewon, who has access to the Render account.
+- **Monitoring:** Configure an UptimeRobot health check and Render alerts before beta. Check service health at least once per day during December 7–11, and after a tester reports an outage.
+- **Recovery:** First restart the affected service in Render. If restart does not restore service, redeploy/rollback to the most recent known-good commit. Verify sign-in, place search, and route-generation health before announcing recovery.
+- **Database:** Create and verify a database backup before beta begins. Keep the backup and rollback commit details available to the service owner.
+- **Tester notification:** Create a beta tester group chat/open chat before beta. Use it to announce an outage, workarounds, recovery, and any required APK update.
+
+#### Gemini Cost and Rate-Limit Plan
+
+The app's Gemini-backed features include route evaluation/briefing, pace planning, live per-kilometer coaching, and post-run feedback/recommendations. For planning, assume five testers each complete one route-and-plan flow, one 5 km run, and one post-run review. Based on the current call pattern, budget approximately 11 Gemini requests per tester (about 55 total), plus any optional natural-language route-preference interpretation or retries. Live coaching is additionally limited by the app/backend to 12 requests per minute; this is not a substitute for checking Google's model/project quotas.
+
+The expected Gemini cost is **$0 if the deployed API project is on the Gemini Free Tier and usage remains within its free quotas**. Free access does not mean unlimited availability. Rate limits are applied per project and can include requests per minute, input tokens per minute, and requests per day; exact active limits vary by model and project and should be checked in Google AI Studio before beta. If the project is on a paid tier, cost depends on actual input/output token usage. As of November 25, 2026, Google's pricing page lists Gemini 3.1 Flash-Lite at no charge on the Free Tier and, on the paid tier, $0.25 per million input text/image/video tokens and $1.50 per million output tokens. Confirm the model and billing tier in the project used by the deployed backend before publishing the estimate.
+
+References: [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) · [Gemini API rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
 
 #### Beta Issue Handling
 
-The team will review new reports at least once per day during the beta period. Reports will be classified using the same Blocker, Major, Minor, and Cosmetic levels as alpha testing. For reproducible bugs, the team will record the device, Android version, app version, steps to reproduce, expected behavior, and observed behavior. Fixes will be retested on a suitable device before being marked complete.
+Review reports at least once per day during beta. Use the same Blocker/Major/Minor/Cosmetic levels as alpha. For reproducible issues, record device model, Android version, app version, steps, expected behavior, and observed behavior. Retest fixes on a supported device before marking them complete.
 
 ### Testing Results
 
