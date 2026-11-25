@@ -476,14 +476,6 @@ Telemetry remains consent-based during beta. Testers can participate and submit 
 - **Database:** Create and verify a database backup before beta begins. Keep the backup and rollback commit details available to the service owner.
 - **Tester notification:** Create a beta tester group chat/open chat before beta. Use it to announce an outage, workarounds, recovery, and any required APK update.
 
-#### Gemini Cost and Rate-Limit Plan
-
-The app's Gemini-backed features include route evaluation/briefing, pace planning, live per-kilometer coaching, and post-run feedback/recommendations. For planning, assume five testers each complete one route-and-plan flow, one 5 km run, and one post-run review. Based on the current call pattern, budget approximately 11 Gemini requests per tester (about 55 total), plus any optional natural-language route-preference interpretation or retries. Live coaching is additionally limited by the app/backend to 12 requests per minute; this is not a substitute for checking Google's model/project quotas.
-
-The expected Gemini cost is **$0 if the deployed API project is on the Gemini Free Tier and usage remains within its free quotas**. Free access does not mean unlimited availability. Rate limits are applied per project and can include requests per minute, input tokens per minute, and requests per day; exact active limits vary by model and project and should be checked in Google AI Studio before beta. If the project is on a paid tier, cost depends on actual input/output token usage. As of November 25, 2026, Google's pricing page lists Gemini 3.1 Flash-Lite at no charge on the Free Tier and, on the paid tier, $0.25 per million input text/image/video tokens and $1.50 per million output tokens. Confirm the model and billing tier in the project used by the deployed backend before publishing the estimate.
-
-References: [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) · [Gemini API rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
-
 #### Beta Issue Handling
 
 Review reports at least once per day during beta. Use the same Blocker/Major/Minor/Cosmetic levels as alpha. For reproducible issues, record device model, Android version, app version, steps, expected behavior, and observed behavior. Retest fixes on a supported device before marking them complete.
