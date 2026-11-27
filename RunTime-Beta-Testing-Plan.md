@@ -1,60 +1,60 @@
 # Beta Testing Plan
 
-**Beta period:** 12/7(Mon) – 12/11(Fri) 2026  
+**Beta period:** 12/7(Mon) – 12/11(Fri) 2026\
 **Related document:** GitHub Wiki → Testing Documentation, Section 5 (Alpha & Beta Testing)
 
 ## 1. Purpose and scope
 
 This plan evaluates RunTime with runners outside the development team, using their own Android phones and networks with minimal assistance. It focuses on whether runners can complete the route-to-run-to-review flow, whether the AI features are useful in real running situations, and whether the app and its telemetry remain reliable enough for a wider release.
 
-The existing Wiki Testing Documentation, Section 5, contains the detailed alpha rehearsal scenarios and issue severity definitions. This page records the beta-specific objectives, recruitment, procedure, measures, operational plan, and decision criteria. The 3 assigned class testers are for the in-class alpha rehearsal and are tracked separately from the external beta participants below.
+The existing Wiki Testing Documentation, Section 5, contains the detailed alpha rehearsal scenarios and issue severity definitions. This page records the beta-specific objectives, recruitment, procedure, measures, operational plan, and decision criteria. The three class-assigned testers will participate in the 30 November alpha rehearsal and will also test the beta build. Their results will be reported separately from those of the 3–5 personally recruited external runners.
 
 ## 2. Beta objectives and evaluation criteria
 
-| Objective / question | Evidence and method | Target for this beta |
-| --- | --- | --- |
-| **O1. Can target runners independently use the core flow in real conditions?** Generate a route, make or edit a pace plan, track a run, and review the result. | Tester task sheet: independent / completed with help / not completed; task time; observed errors. Compare with consented aggregate telemetry. | At least **80% of external beta testers** complete route generation and run review without direct help. No unresolved Blocker remains at beta close. |
-| **O2. Does AI add practical value to planning and running?** Assess the pace plan, route briefing, kilometre coaching, and post-run report. | Short 1–5 usefulness and relevance ratings after use; task-specific human rubric in Section 6; optional concrete examples in the feedback form. | For each AI feature with at least 3 ratings, target a mean of **4.0/5 or higher**. No observed cue may contain a materially unsafe or contradictory instruction. Treat results as exploratory because the sample is small. |
-| **O3. Is the app reliable and observable on testers’ devices and networks?** | Consent-based dashboard measures, tester reports, and daily Render health checks. Compare reported attempts with event counts and outcomes. | No unresolved Blocker; all Blocker/Major reports receive a documented triage decision. Target dashboard operation success rates: route generation ≥90%, place search ≥85%, pace planning ≥90%, and run report ≥85%. Target average response times: route generation ≤30 s, place search ≤3 s, pace plan ≤10 s, run report ≤10 s, and live coaching ≤10 s. These are initial operational targets, not guarantees for every request. |
+| **Objective / question**                                                                                                                                       | **Evidence and method**                                                                                                                         | **Target for this beta**                                                                                                                                                                                                                                                                                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **O1. Can target runners independently use the core flow in real conditions?** Generate a route, make or edit a pace plan, track a run, and review the result. | Tester task sheet: independent / completed with help / not completed; task time; observed errors. Compare with consented aggregate telemetry.   | At least **80% of external beta testers** complete route generation and run review without direct help. No unresolved Blocker remains at beta close.                                                                                                                                                                                                                                                                               |
+| **O2. Does AI add practical value to planning and running?** Assess the pace plan, route briefing, kilometre coaching, and post-run report.                    | Short 1–5 usefulness and relevance ratings after use; task-specific human rubric in Section 6; optional concrete examples in the feedback form. | For each AI feature with at least 3 external-runner ratings, target a mean of **4.0/5 or higher**. No observed cue may contain a materially unsafe or contradictory instruction. We will report class-assigned tester scores separately as supplementary observations.                                                                                                                                                                                                         |
+| **O3. Is the app reliable and observable on testers’ devices and networks?**                                                                                   | Consent-based dashboard measures, tester reports, and daily Render health checks. Compare reported attempts with event counts and outcomes.     | No unresolved Blocker; all Blocker/Major reports receive a documented triage decision. Target dashboard operation success rates: route generation ≥90%, place search ≥85%, pace planning ≥90%, and run report ≥85%. Target average response times: route generation ≤30 s, place search ≤3 s, pace plan ≤10 s, run report ≤10 s, and live coaching ≤10 s. These are initial operational targets, not guarantees for every request. |
 
-The response-time values are averages from consented telemetry, not percentile guarantees. Report the numerator, denominator, and missing-data limits alongside every percentage. A small beta sample must not be presented as statistically representative of all runners.
+The response-time values are averages from consented telemetry, not percentile guarantees. We will report the numerator, denominator, and missing-data limits alongside every percentage. We will describe the small beta sample as exploratory and will not claim that it is statistically representative of all runners.
 
 ## 3. Participants and recruitment
 
 ### Class alpha testers
 
-Three assigned class testers will participate in the 30 November alpha rehearsal. Their purpose is to rehearse installation, core scenarios, issue reporting, and the telemetry check before beta. They will subsequently carry out the beta testing as well.
+Three class-assigned testers will participate in the 30 November alpha rehearsal to rehearse installation, core scenarios, issue reporting, and telemetry verification. They will also test the beta build. Their observations will be summarized separately from the external beta cohort.
 
 ### External beta testers
 
-- **Target:** At least 3 and at most 5 people outside the development team.
-- **Intended users:** University students or working adults who run at least once per week and have access to an Android phone. Where possible, recruit a mix of people who already use a running app and people who mainly use a phone or watch to record runs.
-- **Recruitment:** Personal outreach and invitation. Invitation-only; no public open beta is planned (while uninvited users downloading via OneStore cannot be restricted, only passive telemetry analysis will be collected from them).
+- **Target:** At least 3 and at most 5 people outside the development team, in addition to the three class-assigned testers. The planned beta cohort is therefore 6–8 testers in total; results from the external runners will be reported separately.
+- **Intended users:** University students or working adults who run at least once per week and have access to an Android phone. We will recruit a mix of people who already use a running app and people who mainly use a phone or watch to record runs, where recruitment allows.
+- **Recruitment:** We will personally contact and invite 3–5 runners. This is a closed beta, not a public open beta. We will distribute the beta build through an invitation-only APK link or a tester-only store track. We will not use telemetry from unsolicited public downloads as beta-participant results.
 - **Recruitment status:** Recruitment is in progress. 2 testers have been confirmed, and outreach continues for the remaining spots.
-- **Schedule:** Each external tester completes at least one session between 7 and 11 December, at a time and on a safe route of their choosing. The team reviews incoming reports daily.
+- **Schedule:** Each tester completes at least one session between 7 and 11 December, at a time and on a safe route of their choosing. The team will review incoming reports daily.
 
 ## 4. Distribution and tester requirements
 
 - **Device:** One Android phone running Android 13 (API 33) or later is sufficient. iOS is not supported.
 - **Network:** Internet access is required for sign-in, place search, route generation, and AI features. GPS/location permission is required for run tracking. Notification permission may be requested for run-related notifications; it is not required to complete the main test flow unless the current build explicitly requires it.
-- **Preparation:** No sample files, model download, or special test data are required. Testers should be able to install the provided APK and create or use an account.
-- **Distribution:** The OneStore submission was rejected and is planned for re-evaluation. If store approval is not available for beta, distribute a versioned APK through a GitHub Release or another course-approved download link.
-- **Safety:** Use a familiar, public starting point and a safe route. Do not use a home address as the route start. Do not interact with the phone while running; review screens and answer surveys after stopping.
+- **Preparation:** No sample files, model download, or special test data are required. Testers need to install the provided APK and create or use an account.
+- **Distribution:** The OneStore submission was rejected and is planned for re-evaluation. For this closed beta, we will use a tester-only store track if available; otherwise, we will distribute a versioned APK through a GitHub Release or another course-approved invitation-only link.
+- **Safety:** Testers will use a familiar, public starting point and a safe route, not a home address. They will keep the phone put away while running and review screens or answer surveys only after stopping.
 
-RunTime’s normal account and run features may store information needed to display a saved run or report. This is separate from product telemetry. Testers should use a public route and review the app’s in-app data notice before testing. The telemetry events described below exclude precise location, route geometry, place/search text, written plans, credentials, account IDs, and device IDs.
+RunTime’s normal account and run features may store information needed to display a saved run or report. This is separate from product telemetry. Before testing, we will tell testers to use a public route and review the app’s in-app data notice. The telemetry events described below exclude precise location, route geometry, place/search text, written plans, credentials, account IDs, and device IDs.
 
 ## 5. Beta procedure and feedback
 
-Each external tester completes at least one end-to-end session, mostly without coaching from the team:
+Each beta tester completes at least one end-to-end session, mostly without coaching from the team:
 
 1. Install the beta APK, sign in or create an account, and note the app version and Android version.
 2. Search for a public starting place and generate a route. Review the route and its AI briefing.
 3. Create or edit a pace plan. Check whether the generated sections and targets match the runner’s stated goal and selected total distance.
-4. Start a short, safe run or walk. Try GPS tracking and listen for route guidance and kilometre-based AI coaching. The tester should keep the phone put away while moving.
+4. Start a short, safe run or walk. Try GPS tracking and listen for route guidance and kilometre-based AI coaching. Testers will keep the phone put away while moving.
 5. Finish the activity and review the run summary, including the AI post-run report if available.
 6. Submit the beta feedback form after the session. A tester may report an issue in the beta group chat at any time.
 
-The team records, for each attempted task, whether it was completed independently, completed with help, or not completed; approximate time; visible errors; and any point of confusion. Ask testers to distinguish a product bug from a preference or feature request.
+For each attempted task, the team will record whether it was completed independently, completed with help, or not completed; approximate time; visible errors; and points of confusion. The feedback form will distinguish product bugs from preferences or feature requests.
 
 ### Feedback questions
 
@@ -62,42 +62,41 @@ The team records, for each attempted task, whether it was completed independentl
 - Was the AI route briefing, coaching, or post-run report relevant and easy to use? Which one helped most, and why?
 - Compared with the running app you normally use (if any), what felt more useful or less useful in RunTime?
 - How satisfied were you overall (1–5)? What one change would most increase your likelihood of using RunTime again?
-- Did anything fail, feel confusing, or seem unsafe? Please describe the steps and expected versus actual behavior. (Do not include a home address or other sensitive personal information.)
+- Did anything fail, feel confusing, or seem unsafe? Please describe the steps and expected versus actual behavior. The form will ask testers not to include a home address or other sensitive personal information.
 
 ## 6. AI feature quality evaluation
 
 AI quality is evaluated separately from whether an API request succeeded. The telemetry dashboard can show feature outcomes and elapsed time, but it cannot determine whether generated content is correct or helpful. We will use tester ratings and a small human review rubric.
 
-| AI feature | Review dimensions (score each 1–5) | Failure examples to record |
-| --- | --- | --- |
-| **Route briefing** | Grounded in the generated route information; clear and concise; useful before starting. | Mentions a feature not present in the route; omits or misstates relevant route information; generic or confusing text. |
-| **Pace plan** | Preserves the selected total distance; divides the runner’s request into understandable sections; assigns targets consistent with the request; editable result is clear. | Segment distances do not add up to the selected total; requested interval is missed; contradictory or implausible targets. |
-| **Live kilometre coaching** | Uses recent split pace and the next section’s target; uses upcoming hill information when relevant; gives one concise, actionable, voice-friendly suggestion. | Advice conflicts with the supplied pace plan; ignores relevant context; gives an unsafe or contradictory instruction; is too long or arrives too late. |
-| **Post-run AI report** | Reflects the recorded run and plan; separates observed facts from suggestions; gives a relevant and actionable next step. | Invents performance details; contradicts the recorded run; gives a generic or unsuitable recommendation. |
+| **AI feature**              | **Review dimensions (score each 1–5)**                                                                                                                                   | **Failure examples to record**                                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Route briefing**          | Grounded in the generated route information; clear and concise; useful before starting.                                                                                  | Mentions a feature not present in the route; omits or misstates relevant route information; generic or confusing text.                                 |
+| **Pace plan**               | Preserves the selected total distance; divides the runner’s request into understandable sections; assigns targets consistent with the request; editable result is clear. | Segment distances do not add up to the selected total; requested interval is missed; contradictory or implausible targets.                             |
+| **Live kilometre coaching** | Uses recent split pace and the next section’s target; uses upcoming hill information when relevant; gives one concise, actionable, voice-friendly suggestion.            | Advice conflicts with the supplied pace plan; ignores relevant context; gives an unsafe or contradictory instruction; is too long or arrives too late. |
+| **Post-run AI report**      | Reflects the recorded run and plan; separates observed facts from suggestions; gives a relevant and actionable next step.                                                | Invents performance details; contradicts the recorded run; gives a generic or unsuitable recommendation.                                               |
 
-1 = unusable/wrong, 2 = mostly unhelpful, 3 = partly useful, 4 = useful with minor issues, and 5 = clear and useful as-is. 
-A serious factual contradiction or unsafe instruction is recorded separately as a critical issue regardless of the average score. If possible, two team members review the same de-identified output and discuss disagreements.
+1 = unusable/wrong, 2 = mostly unhelpful, 3 = partly useful, 4 = useful with minor issues, and 5 = clear and useful as-is. A serious factual contradiction or unsafe instruction will be recorded separately as a critical issue regardless of the average score. Two team members will review the same de-identified outputs and discuss scoring disagreements.
 
-cf) The team already has a 15-case synthetic preview set for live coaching. We can reuse it as a pre-beta regression check, then add beta observations to the human review log. The synthetic cases do not replace real-run feedback, and API timeouts/failures should be counted separately from content-quality scores.
+The team has a 15-case synthetic preview set for live coaching. We will run these cases as a pre-beta regression check and record beta observations in the human review log. Synthetic cases will supplement, not replace, real-run feedback. We will count API timeouts and failures separately from content-quality scores.
 
 ## 7. Telemetry and instrumentation plan
 
-Telemetry is optional and consent-based. A tester who declines can still use the app and submit feedback. Only opted-in events are uploaded. Events are queued on the device when offline and sent in batches to the backend telemetry endpoint. Accepted records are stored in the backend telemetry event table and shown in aggregate at `/telemetry/dashboard/`; access requires a Django account with `is_staff=True` and a web login session. The app’s user login does not grant dashboard access.
+Telemetry is optional and consent-based. A tester who declines can still use the app and submit feedback. Only opted-in events are uploaded. Events are queued on the device when offline and sent in batches to the backend telemetry endpoint. Accepted records are stored in the backend telemetry event table and shown in aggregate at `/telemetry/dashboard/`; access requires a Django account with `is_staff=True` and a web login session. The app’s user login does not grant dashboard access. Before alpha, the Render owner will ensure that the team member reviewing telemetry has access to a staff-enabled Django account.
 
-| Event | What it measures | Beta check / interpretation |
-| --- | --- | --- |
-| `app_session` | An opted-in app process/session start, with app version. | Denominator for the dashboard’s ANR proxy; it is not a count of unique people. |
-| `authentication` | Sign-in/sign-up attempt outcome and duration. | Compare event counts and outcomes with observed attempts; do not send credentials. |
-| `place_search` | Place search outcome and duration. | Feature usage and latency; search terms and place names are excluded. |
-| `route_generation` | Route generation operation outcome and duration. | Feature usage, success rate, and latency. The current event covers the route-generation flow; it does not isolate the AI briefing’s own latency. Review briefing quality with the human rubric. |
-| `pace_plan` | Pace-plan request outcome and duration. | Feature usage, success rate, and latency; plan text is excluded. Review plan correctness with the human rubric. |
-| `run_session` | Run-session started/completed/failed outcome and duration where available. | Compare completion counts with the tester’s task sheet; no GPS or route geometry is sent. |
-| `live_run_coaching` | Live coaching request outcome and duration. | Check started/succeeded/failed counts and response time; evaluate the spoken advice separately with the human rubric. |
-| `run_report` | Run-report operation outcome and duration. | Feature usage, success rate, and latency; evaluate report content separately. |
-| `app_crash` | A recorded uncaught app crash signal and app version, without message or stack trace. | Review aggregate crash count by version. It is not a complete native crash/ANR monitoring service. |
-| `app_anr` | An Android-reported app-not-responding/process-exit signal, when available on a later app launch. | Dashboard target is below 1%; current rate is an approximate `app_anr` count divided by opted-in `app_session` starts, not an exact percentage of unique sessions affected. Reports may be delayed until the next launch. |
+| **Event**           | **What it measures**                                                                              | **Beta check / interpretation**                                                                                                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app_session`       | An opted-in app process/session start, with app version.                                          | Denominator for the dashboard’s ANR proxy; it is not a count of unique people.                                                                                                                                            |
+| `authentication`    | Sign-in/sign-up attempt outcome and duration.                                                     | Compare event counts and outcomes with observed attempts; credentials are excluded from telemetry.                                                                                                                       |
+| `place_search`      | Place search outcome and duration.                                                                | Feature usage and latency; search terms and place names are excluded.                                                                                                                                                     |
+| `route_generation`  | Route generation operation outcome and duration.                                                  | Feature usage, success rate, and latency. The current event covers the route-generation flow; it does not isolate the AI briefing’s own latency. Review briefing quality with the human rubric.                           |
+| `pace_plan`         | Pace-plan request outcome and duration.                                                           | Feature usage, success rate, and latency; plan text is excluded. Review plan correctness with the human rubric.                                                                                                           |
+| `run_session`       | Run-session started/completed/failed outcome and duration where available.                        | Compare completion counts with the tester’s task sheet; no GPS or route geometry is sent.                                                                                                                                 |
+| `live_run_coaching` | Live coaching request outcome and duration.                                                       | Check started/succeeded/failed counts and response time; evaluate the spoken advice separately with the human rubric.                                                                                                     |
+| `run_report`        | Run-report operation outcome and duration.                                                        | Feature usage, success rate, and latency; evaluate report content separately.                                                                                                                                             |
+| `app_crash`         | A recorded uncaught app crash signal and app version, without message or stack trace.             | Review aggregate crash count by version. It is not a complete native crash/ANR monitoring service.                                                                                                                        |
+| `app_anr`           | An Android-reported app-not-responding/process-exit signal, when available on a later app launch. | Dashboard target is below 1%; current rate is an approximate `app_anr` count divided by opted-in `app_session` starts, not an exact percentage of unique sessions affected. Reports may be delayed until the next launch. |
 
-The allowed telemetry payload is limited to event name, outcome, duration, coarse failure category, and app version. It excludes account identifiers, device IDs, GPS/route coordinates, place names/search text, written plans, credentials, crash messages, and stack traces. Standard hosting logs may contain ordinary connection metadata such as IP addresses; do not use those logs to identify testers for product analytics.
+The allowed telemetry payload is limited to event name, outcome, duration, coarse failure category, and app version. It excludes account identifiers, device IDs, GPS/route coordinates, place names/search text, written plans, credentials, crash messages, and stack traces. Standard hosting logs may contain ordinary connection metadata such as IP addresses; the team will not use those logs to identify testers for product analytics.
 
 **Metrics:**
 
@@ -111,37 +110,37 @@ The allowed telemetry payload is limited to event name, outcome, duration, coars
 
 The 30 November alpha is the required rehearsal for the beta telemetry workflow:
 
-1. Record the build version/commit. Invite at least one alpha tester to opt in, without pressuring anyone; retain a non-opt-in path for all testers.
-2. Complete the alpha scenarios in Testing Documentation Section 5, including at least one live kilometre coaching request and a completed run report.
-3. After the app is online, verify `live_run_coaching` appears with the expected outcome and duration. Also check the expected `authentication`, `place_search`, `route_generation`, `pace_plan`, `run_session`, and `run_report` events.
-4. Confirm events appear in the staff dashboard and compare counts/outcomes with the observer sheet. Check that no prohibited values are in the event payload. Do not deliberately crash or freeze a tester’s phone to generate crash/ANR data.
-5. Record missing, duplicated, delayed, or incorrect events as telemetry issues. The Render owner must deploy the telemetry migration and dashboard template before this check; verify the dashboard loads successfully.
+1. We will record the build version and commit. We will invite alpha testers to opt in without pressure and retain a non-opt-in path for all testers.
+2. We will complete the alpha scenarios in Testing Documentation Section 5, including at least one live kilometre coaching request and one completed run report.
+3. After the app is online, we will verify that `live_run_coaching` appears with the expected outcome and duration. We will also check the expected `authentication`, `place_search`, `route_generation`, `pace_plan`, `run_session`, and `run_report` events.
+4. We will confirm events appear in the staff dashboard and compare counts/outcomes with the observer sheet. We will check that event payloads contain no prohibited values. We will not deliberately crash or freeze a tester’s phone to generate crash/ANR data.
+5. We will record missing, duplicated, delayed, or incorrect events as telemetry issues. The Render owner will deploy the telemetry migration and dashboard template before this check and confirm that the dashboard loads successfully.
 
 ## 8. Server operation, failover, and AI API capacity
 
 - **Service owner:** Lee Yewon, who has access to the Render account.
-- **Monitoring:** Configure an UptimeRobot health check and Render alerts before beta. Check service health at least once per day from 7–11 December and whenever an outage is reported.
-- **Pre-beta readiness:** Deploy the beta backend, run pending Django migrations, confirm the telemetry dashboard loads, and smoke-test sign-in, place search, route generation, and the AI endpoints. Create and verify a database backup before beta.
-- **Recovery:** Restart the affected Render service. If that does not restore service, redeploy or roll back to the most recent known-good commit. Verify sign-in, place search, and route generation before announcing recovery.
-- **Tester notification:** Create a beta group chat/open chat before 7 December. Use it to announce outages, workarounds, recovery, and any APK update.
-- **LLM provider and quota:** The current backend source uses Google Gemini through `GOOGLE_API_KEY`. Before beta, the service owner should confirm the deployed key’s plan, model-specific rate limits, and remaining quota in the provider console. Estimate demand from the actual number of route/briefing, pace-plan, live-coaching, and post-run report calls expected from 3–5 external testers; do not assume the free-tier quota without checking. Monitor provider quota/errors during beta and report any throttling or timeout. No GPU or on-device model download is required.
-- **Application API throttles:** The backend limits live-coaching requests to 12 per minute per user or client IP, and telemetry uploads to 20 requests per minute. These protect the app endpoints; they are separate from the Gemini account’s provider quota and do not establish the provider’s weekly cost or quota.
+- **Monitoring:** We will configure an UptimeRobot health check and Render alerts before beta. Lee Yewon will check service health at least once per day from 7–11 December and whenever an outage is reported.
+- **Pre-beta readiness:** Lee Yewon will deploy the beta backend, run pending Django migrations, confirm the telemetry dashboard loads, and smoke-test sign-in, place search, route generation, and the AI endpoints. The team will create and verify a database backup before beta.
+- **Recovery:** Lee Yewon will restart the affected Render service. If that does not restore service, Lee Yewon will redeploy or roll back to the most recent known-good commit and verify sign-in, place search, and route generation before announcing recovery.
+- **Tester notification:** The team will create a beta group chat/open chat before 7 December and use it to announce outages, workarounds, recovery, and APK updates.
+- **LLM provider and quota:** The current backend source uses Google Gemini through `GOOGLE_API_KEY`. Before beta, Lee Yewon will confirm the deployed key’s plan, model-specific rate limits, and remaining quota in the provider console. The team will estimate demand from the route/briefing, pace-plan, live-coaching, and post-run report calls expected from the 3–5 external testers and will not assume a free-tier quota without checking. The team will monitor provider quota/errors during beta and record throttling or timeouts. No GPU or on-device model download is required.
+- **Application API throttles:** The backend limits live-coaching requests to 12 per minute per user or client IP, and telemetry uploads to 20 requests per minute. These limits apply to app endpoints and are separate from the Gemini account’s provider quota and weekly cost.
 
 ## 9. Bug triage and release decision
 
-Use the same severity levels as the alpha plan:
+We will use the same severity levels as the alpha plan:
 
 - **Blocker:** A core task cannot be completed or the app cannot be used.
 - **Major:** A core task needs a workaround or produces a materially misleading result.
 - **Minor:** The task works, but the experience is confusing or inconvenient.
 - **Cosmetic:** Visual or wording issue that does not prevent task completion.
 
-Review feedback at least once per day. Track each reproducible issue with device model, Android version, app version, steps, expected behavior, and actual behavior. Do not request sensitive information. Blocker and Major issues require a recorded decision and retest before release: verified fix, documented workaround, or explicit deferral with rationale. Do not close an issue until the reported steps have been checked against a build.
+The team will review feedback at least once per day. We will track each reproducible issue with device model, Android version, app version, steps, expected behavior, and actual behavior. The report form will not request sensitive information. Blocker and Major issues will receive a recorded decision and retest before release: verified fix, documented workaround, or explicit deferral with rationale. We will close an issue only after checking the reported steps against a build.
 
-At beta close, summarize participant count, task completion and help rates, issue counts by severity, telemetry opt-in coverage and event gaps, response-time/success metrics with denominators, AI rubric scores and failure examples, and the release decision. Clearly separate observed results from targets and note that the small convenience sample is not statistically representative.
+At beta close, the team will summarize participant count, task completion and help rates, issue counts by severity, telemetry opt-in coverage and event gaps, response-time/success metrics with denominators, AI rubric scores and failure examples, and the release decision. The report will clearly separate observed results from targets and note that the small convenience sample is not statistically representative.
 
 ## 10. Change log
 
-| Version | Date | Change |
-| --- | --- | --- |
-| 1.0 | 27 November 2026 | Initial beta plan based on the Beta Testing Plan Guidelines and the team Wiki Testing Documentation, Section 5. |
+| **Version** | **Date**         | **Change**                                                                                                      | **Updated by** |
+| ----------- | ---------------- | --------------------------------------------------------------------------------------------------------------- | -------------- |
+| 1.0         | 27 November 2026 | Initial beta plan based on the Beta Testing Plan Guidelines and the team Wiki Testing Documentation, Section 5. | Soonyoung Park |
