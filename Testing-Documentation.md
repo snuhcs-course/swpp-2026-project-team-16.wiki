@@ -11,6 +11,8 @@
 | v0.4.0 | 2026-11-24 | Added the Iteration 5 alpha/beta testing plan and Live Kilometer Coaching testing  | SoonYoung Park |
 | v0.4.1 | 2026-11-25 | Updated feedbacks on Alpha & Beta Testing  | SoonYoung Park |
 | v0.4.2 | 2026-12-03 | Added Cycle 2 UAT results, acceptance-rate caveats, outdoor-test limitations, and the post-UAT fix/retest status | Soonyoung Park |
+| v0.4.3 | 2026-12-03 | Added cross-feature AI validation methods and results for pace planning, briefing, and live coaching | Soonyoung Park |
+
 
 
 ---
@@ -297,6 +299,32 @@ All 15 scenario outputs were reviewed manually. One request timed out with a 20-
 #### Findings
 
 The model often used the recent pace trend and next target to suggest a controlled effort. Some responses were generic, and nearby uphill information was not mentioned consistently. These findings are recorded for future prompt review; the manual output review is not a deterministic quality test.
+
+### Iteration 5: Cross-Feature AI Validation (2026-12-03)
+
+We evaluated the three AI features with methods suited to their outputs. Pace plans were compared with expected answers. Briefing and coaching outputs were scored by two human reviewers and an LLM judge.
+
+#### Method
+
+- **Pace planning:** Ran 100 LLM cases from 20 scenario families, with five wording variations per family. Automated checks compared the output with expected distance and pace segments: selected distance and pace range, segment count, segment boundaries within 100 m, pace center within 15 seconds, and valid JSON.
+- **Briefing:** Two reviewers independently scored 40 synthetic route cases from 1 to 5 for factual grounding, route coverage, actionability, and spoken clarity.
+- **Live coaching:** Two reviewers independently scored 40 synthetic run scenarios from 1 to 5 for pace-context fit, priority alignment, actionability/safety, and spoken clarity.
+- For briefing and coaching, an LLM judge scored the same outputs. We compared reviewer agreement, human and AI scores, and critical-failure flags by case ID.
+
+#### Results
+
+| Feature | Results |
+|---|---|
+| Pace planning | **100/100 cases passed** all automated checks. All five segment metrics were 100%; median latency was 3.36 s and p95 latency was 5.60 s. |
+| Briefing | Human mean: **4.31/5**; LLM judge mean: **4.83/5**. Human scores were highest for factual grounding (4.81) and lower for actionability (3.94). Reviewers gave exactly the same score on 45% of rubric ratings and scores within one point on 89%. Both reviewers and the judge flagged BR-29 as a critical failure. |
+| Live coaching | Human mean: **3.95/5**; LLM judge mean: **4.28/5**. Priority alignment scored 4.44, while pace-context fit scored 3.30. Reviewers gave exactly the same score on 30% of rubric ratings and scores within one point on 86%. Both reviewers flagged seven critical cases; one reviewer flagged two more. The judge identified only one of the nine cases flagged by at least one reviewer. |
+
+#### Findings and Next Steps
+
+The coaching review found pace-formatting errors, such as converting 407 seconds to 4:07 instead of 6:47, and missed or incorrect uphill guidance. We will fix pace formatting and hill-context handling, regenerate the affected outputs, and repeat the evaluation. We will also clarify rubric examples, resolve critical-failure disagreements, and check the AI judge against the reviewers’ agreed results.
+
+These are controlled synthetic-case results. They do not measure real-run user satisfaction or replace alpha and beta testing.
+
 
 ## 4. Acceptance Testing (Starting in Iteration 3)
 
