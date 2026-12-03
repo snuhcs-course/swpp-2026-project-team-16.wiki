@@ -306,10 +306,22 @@ We evaluated the three AI features with methods suited to their outputs. Pace pl
 
 #### Method
 
-- **Pace planning:** Ran 100 LLM cases from 20 scenario families, with five wording variations per family. Automated checks compared the output with expected distance and pace segments: selected distance and pace range, segment count, segment boundaries within 100 m, pace center within 15 seconds, and valid JSON.
-- **Briefing:** Two reviewers independently scored 40 synthetic route cases from 1 to 5 for factual grounding, route coverage, actionability, and spoken clarity.
-- **Live coaching:** Two reviewers independently scored 40 synthetic run scenarios from 1 to 5 for pace-context fit, priority alignment, actionability/safety, and spoken clarity.
-- For briefing and coaching, an LLM judge scored the same outputs. We compared reviewer agreement, human and AI scores, and critical-failure flags by case ID.
+All rubric ratings used a 1–5 scale. Reviewers also marked critical failures separately as yes/no.
+
+- **Pace planning:** We ran 100 LLM cases across 20 scenario families, with five wording variations per family. A case passed only if the output had valid JSON, preserved the selected distance and pace range, used the expected number of segments, placed segment boundaries within 100 m of the expected boundaries, and kept each pace center within 15 seconds per km of the expected pace.
+- **Briefing:** Two reviewers independently rated 40 synthetic route cases on:
+  - **Factual grounding:** Route details match the supplied data; no unsupported or contradictory facts are added.
+  - **Route coverage:** Relevant distance, elevation, crossings, and uphill information is included.
+  - **Actionability:** The briefing gives useful preparation or running advice based on the route.
+  - **Spoken clarity:** The wording is concise, natural, and easy to understand when heard aloud.
+  - Reviewers separately flagged a critical failure for a material route-fact error.
+- **Live coaching:** Two reviewers independently rated 40 synthetic run scenarios on:
+  - **Pace-context fit:** Advice reflects recent splits, pace trends, and the current target.
+  - **Priority alignment:** Advice respects the runner’s stated priority, such as finishing comfortably or following a pace goal.
+  - **Actionability and safety:** Advice is practical, safe, and consistent with the run context.
+  - **Spoken clarity:** The cue is concise and easy to follow while running.
+  - Reviewers separately flagged a critical failure for a serious pace or context error, contradictory guidance, or unsafe advice.
+- For briefing and coaching, an LLM judge scored the same outputs using the same criteria. We joined results by case ID and compared human-reviewer agreement, human and judge scores, and critical-failure flags.
 
 #### Results
 
