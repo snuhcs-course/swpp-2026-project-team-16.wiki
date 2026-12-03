@@ -249,3 +249,64 @@
       * Activity Goal Visualization - Update the weekly/monthly distance goal display from plain text (0km of 10km) to visual progress rings, ensuring Goal reached! appears upon completion.
       * Group Creation Error Handling: Display an explicit error message when group creation is blocked (currently fails silently without feedback).
       * Offline Error Messaging: Distinguish client-side network disconnection from server errors (display "Unstable internet connection" instead of "Server error" when Wi-Fi is turned off).
+
+
+## Log #11 : 2026-11-28 (Iteration 5 Sync)
+
+- **Date:** 2026-11-28
+- **Attendees:** Soonyoung Park (PM), Yewon Lee
+- **Goal:** Review Iteration 5 implementation, testing, and release preparation
+
+### 1. Pedestrian Route Graph Update
+
+A recent run showed that a route crossing the Han River directed the runner to the vehicle-only approach to Wonhyo Bridge.
+
+- The OSM walking-graph generation was updated to exclude `trunk` and `trunk_link` roads. These tags identify major roads for vehicle traffic and the ramps connecting to them; excluding them should reduce the chance of selecting vehicle-only roads when a pedestrian route is available.
+- Render currently uses a prebuilt Seoul road-graph file. **Yewon Lee** will regenerate the graph with `python manage.py build_street_graph --refresh` and update the graph file used by Render. This may require additional time and memory.
+
+### 2. AI Feature Work and Run Check
+
+- **Yewon Lee (11/28):** Continue implementing the AI-related changes. The plan should account for the runner’s goal and condition, such as prioritizing completion over a record, feeling tired, requesting a faster 1 km interval, or preferring a route along the Han River. Route-preference handling may involve `algorithm.py`.
+- The team will also review how auto-pause handles stops at traffic lights and actual rest. A run should not be treated as uninterrupted if the runner stops without manually pausing.
+- **Soonyoung Park (11/29):** Test the changes during an actual run and check the resulting run behavior and telemetry.
+
+### 3. AI and UAT Validation
+
+- The team will spend time Tuesday through Thursday (12/1–12/3) validating AI outputs and organizing UAT validation results.
+- The work will include checking whether AI outputs are usable and whether the test cases and evaluation notes are clear.
+
+### 4. Additional Improvement Backlog
+
+The following items were discussed for further consideration. Owners and deadlines were not assigned during this meeting.
+
+- Add a reminder 10 minutes before a group run.
+- Notify group members when a group is deleted.
+- Save an unsaved run on the device and upload it when the network returns. Currently, leaving the report screen or closing the app while offline may cause the run to be lost.
+- Limit repeated login attempts.
+- Preserve an in-progress run if Android closes the app while it is in the background. The current run path is held in memory and may be lost if the app process is terminated.
+- Add password recovery.
+- Add a user-blocking feature.
+
+### 5. Beta Testing Plan
+
+- The Beta Testing Plan has been added to the Wiki.
+- **Yewon Lee** will review it.
+- **Soonyoung Park** will submit it.
+
+### 6. Alpha Testing Preparation
+
+- The team will ask OneStore about the submission and review process.
+- Tester invitations to `#testing-team16` are complete.
+- **Soonyoung Park** will complete the scenario notes and additional questions in the testing sheet.
+- If OneStore approval is still unavailable, **Soonyoung Park** will prepare APK installation instructions before Monday’s class.
+- The team will check telemetry during alpha testing. **Soonyoung Park** plans to do another run on Sunday to verify it.
+
+### 7. Final Demo and Documentation
+
+Iteration 5 is the final iteration. The team will complete the demo video and final documentation by **12/3**, then review the materials together.
+
+### 8. Beta Tester Recruitment
+
+- **Soonyoung Park:** 2 testers recruited.
+- **Yewon Lee:** 1–2 testers expected; approximately one additional tester is still needed.
+- Soonyoung will also join a group run to help test the group-running flow.
