@@ -10,6 +10,8 @@
 | v0.3.0 | 2026-11-20 | Iteration 4: added test owners for new features, results and coverage by layer from `iteration-4-demo` (`4ab8312`), the failing telemetry dashboard test, AI module tests for run coaching, and acceptance testing on emulators, the Render server, and physical-device runs | Yewon Lee |
 | v0.4.0 | 2026-11-24 | Added the Iteration 5 alpha/beta testing plan and Live Kilometer Coaching testing  | SoonYoung Park |
 | v0.4.1 | 2026-11-25 | Updated feedbacks on Alpha & Beta Testing  | SoonYoung Park |
+| v0.4.2 | 2026-12-03 | Added Cycle 2 UAT results, acceptance-rate caveats, outdoor-test limitations, and the post-UAT fix/retest status | Soonyoung Park |
+
 
 ---
 
@@ -336,6 +338,31 @@ Summary for Iteration 4:
 - Social, notifications, calendar, weather, and challenges: checked on the emulator when each PR was made; no problems remain open.
 - Deployment on Render: successful; the app works on devices outside the local network.
 - Telemetry: event upload passes its backend tests but has not been checked on the deployed server. The staff dashboard fails because its template is missing from the repository.
+
+### Cycle 2 UAT Review (November 16-23, 2026)
+
+#### Results
+
+The UAT workbook contains 87 test steps on each of two participant sheets and one TA sheet. The two participant sheets recorded 66 Accepted, 2 Rejected, and 106 Not Tested results across 174 possible tester-step entries. The TA sheet has 87 Not Tested entries and no recorded outcomes; it is excluded from the participant acceptance rate.
+
+- **Recorded acceptance rate:** 66 / (66 + 2) = **97.1%** among participant steps with an outcome.
+- **Execution rate:** 68 / 174 = **39.1%** of the two participant sheets' planned entries received an outcome; 106 were Not Tested.
+- **Comment-aware caveat:** Two entries marked Accepted have comments that conflict with the acceptance criteria: weekly/monthly goals appeared as text rather than rings, and a blocked group-deadline action showed no explanatory error. If these are counted as misses, the comment-aware rate is 64 / 68 = **94.1%**. The workbook statuses have not been silently changed.
+- One participant entered 31 satisfaction ratings, averaging **4.74 / 5**. This is one participant's result, not a representative satisfaction estimate.
+
+#### Findings and Follow-up
+
+The two explicit Rejected results were (1) a run that remained in the save-failed state after network service returned, and (2) a failure to create a route back to the start during a free run, with a server-connection message while the app was auto-paused. Comments also noted route generation taking about one minute, unclear placement of sign-up validation messages, the text-based goal display instead of progress rings, a missing explanation when a group action was blocked, and an offline network error being described as a server problem.
+
+A participant also reported that after finishing a run as a guest, they could not continue with later checks. The related workbook row is a Not Tested case for the signed-out run report. Its expected behavior is that the chart and splits remain visible while account-only coaching/recommendations prompt the user to sign in. The note indicates a test-flow or authentication precondition issue; it does not establish that the expected signed-out behavior failed.
+
+The team reports that the UAT follow-up fixes were merged. The signed-out run-report note appears to describe a test-flow or authentication precondition issue rather than a confirmed product defect. The submitted UAT workbook records the original observations and does not contain post-fix retest results, so regression verification should be tracked separately.
+
+#### Limitations and Release Plan
+
+Many run-tracking scenarios depend on live GPS, sustained movement, or enough distance to reach a route milestone. A short indoor session cannot validate GPS accuracy, background tracking, route rejoining, return-to-start guidance, or kilometer-based coaching. Outdoor testing also requires a safe route and more time; cold weather and the steep campus environment made full runs impractical for some testers. Not Tested is not a failure, but it also is not evidence that a feature works. Some non-running social and account scenarios were also left untested, so outdoor conditions do not explain every blank entry.
+
+The team will run focused regression checks for all eight fixes and prioritize GPS-dependent flows in a safe, flatter outdoor location. OneStore submission was rejected and will be submitted for re-evaluation. If approval is unavailable for testing distribution, the team will share a versioned APK directly through a course-approved link or GitHub Release, with install steps and known limitations.
 
 ## 5. Alpha & Beta Testing
 
