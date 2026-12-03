@@ -12,7 +12,7 @@
 | v0.4.1 | 2026-11-25 | Updated feedbacks on Alpha & Beta Testing  | SoonYoung Park |
 | v0.4.2 | 2026-12-03 | Added Cycle 2 UAT results, acceptance-rate caveats, outdoor-test limitations, and the post-UAT fix/retest status | Soonyoung Park |
 | v0.4.3 | 2026-12-03 | Added cross-feature AI validation methods and results for pace planning, briefing, and live coaching | Soonyoung Park |
-
+| v0.4.4 | 2026-12-03 | Added Iteration 5 alpha results, limitations, and post-alpha fixes | Soonyoung Park |
 
 
 ---
@@ -551,12 +551,29 @@ Review reports at least once per day during beta. Use the same Blocker/Major/Min
 
 #### Alpha Results
 
-- **Date and setting:** 
-- **App version and commit:** 
-- **Number of testers:** 
-- **Scenario completion:** 
-- **Issues found:** 
-- **Summary:** 
+- **Date and setting:** November 30, 2026; in-class alpha test.
+- **App version and commit:** Iteration 5 APK; the tested commit SHA was not recorded.
+- **Number of testers:** 3. All completed the setup. Two reported a strong match with the intended user profile; one reported a partial match.
+- **Scenario completion:** All 15 scenario attempts were marked complete. Fourteen were completed without help; one S2 attempt was completed with difficulty.
+- **Usability:** Mean SUS score was 82.5/100 (n=3). Treat this as descriptive feedback from a small sample.
+- **AI feedback:** Pace-plan and briefing feedback was generally positive. Live coaching was confirmed by only one tester; the other two did not test or hear it. Feedback on the post-run report was limited because some testers did not complete an actual run.
+- **Issues found:** Testers reported missing feedback for distances below 0.5 km, routes with repeated roads and unwanted U-turns, difficulty regenerating an unsatisfactory route, route cards covering the map, and limited visibility of run history or reports.
+- **Testing limitations:** The in-class test did not establish outdoor GPS tracking, live coaching, or report quality based on a real run. The tester sheet also does not record a telemetry dashboard verification, so telemetry rehearsal status remains unconfirmed.
+- **Summary:** The worksheet indicates that the main flows were understandable, but route quality and real-run behavior need further validation. The results are formative and should not be treated as evidence of broad user satisfaction or outdoor reliability.
+
+#### Post-Alpha Changes
+
+The team reports that the following changes were implemented and merged after alpha:
+
+- Added a 0.5 km minimum-distance check in the app and rejection of requests below 500 m in the backend.
+- Reduced route retracing by penalizing reuse of road segments from earlier route sections. Previously used roads may still be used when alternatives are unavailable.
+- Added a “Regenerate route” action that requests new candidates using varied waypoint angles and shows progress while generating.
+- Updated the route and map UI following feedback about map coverage and the black area below the map.
+- Changed route and community sharing from text sharing to link sharing.
+- Added community search and refresh controls.
+- Made additional UI updates to the run-history experience.
+
+These changes address reported usability and route-generation issues. Their effectiveness should be checked in a follow-up test, especially with outdoor GPS runs and route regeneration across varied starting locations.
 
 #### Beta Results
 
