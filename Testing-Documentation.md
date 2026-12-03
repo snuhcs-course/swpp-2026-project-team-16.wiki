@@ -388,7 +388,7 @@ The UAT workbook contains 87 test steps on each of two participant sheets and on
 - **Recorded acceptance rate:** 66 / (66 + 2) = **97.1%** among participant steps with an outcome.
 - **Execution rate:** 68 / 174 = **39.1%** of the two participant sheets' planned entries received an outcome; 106 were Not Tested.
 - **Comment-aware caveat:** Two entries marked Accepted have comments that conflict with the acceptance criteria: weekly/monthly goals appeared as text rather than rings, and a blocked group-deadline action showed no explanatory error. If these are counted as misses, the comment-aware rate is 64 / 68 = **94.1%**. The workbook statuses have not been silently changed.
-- One participant entered 31 satisfaction ratings, averaging **4.74 / 5**. This is one participant's result, not a representative satisfaction estimate.
+- One participant entered 31 satisfaction ratings, averaging **4.74 / 5**.
 
 #### Findings and Follow-up
 
