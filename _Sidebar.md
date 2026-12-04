@@ -11,3 +11,4 @@
   - [Iteration 2 – Prompt Log](Iteration-2-–-Prompt-Log)
 - [Iteration 3](https://github.com/snuhcs-course/swpp-2026-project-team-16/wiki/AI-Collaboration-Report-%E2%80%93-Iteration-3-(2026%E2%80%9011%E2%80%9006))
 - [Iteration 4](AI-Collaboration-Report-–-Iteration-4)
+- [Iteration 5](https://github.com/snuhcs-course/swpp-2026-project-team-16/wiki/AI-Collaboration-Report-%E2%80%93-Iteration-5)
