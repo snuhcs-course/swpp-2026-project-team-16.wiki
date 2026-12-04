@@ -23,7 +23,7 @@
 
 ### Follow-up clarification (verbatim)
 
-> 
+> 원효대교 뿐만이 아니라 모든 한강 다리에 대해서 고려를 해봐
 
 ## 4. Telemetry coverage
 
