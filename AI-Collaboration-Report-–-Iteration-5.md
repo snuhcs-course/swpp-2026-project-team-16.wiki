@@ -1,70 +1,45 @@
 # AI Collaboration Report – Iteration 5
 
-**Tools used:** ChatGPT (SoonYoung Park), for the implementation and review work summarized below.
+**Written by:** SoonYoung Park  
+**Tool:** ChatGPT. Gemini was the app's LLM provider for live coaching; TMAP was a routing API, not an AI coding tool.
 
-## 1. Where AI was used
+## 1. Where AI Was Used
 
-ChatGPT supported implementation, tests, and documentation for live AI coaching, pedestrian route generation, route regeneration, voice guidance, and telemetry. The team selected the product behavior, constraints, and acceptance decisions, then reviewed code and test results before merging.
+ChatGPT assisted with implementation and tests for live running coaching, route generation, voice guidance, and telemetry. Work is traceable through PR #100 and the files listed below. The team decided the product behavior and reviewed the changes and test results.
 
-- **Per-kilometer AI coaching:** Added a backend Gemini request using completed split paces, the running plan, the next pace target, and nearby uphill information. The ordinary kilometer announcement remains rule-based and speaks immediately; the AI cue is requested asynchronously.
-- **Route generation and refinement:** Added a 0.5 km minimum, route regeneration through waypoint-angle variation, and—while route generation used the local OSM walking graph—a road-segment reuse penalty and avoidance of immediate reversals when an alternative existed.
-- **Pedestrian routing migration:** Replaced local graph route construction with TMAP Pedestrian API requests while keeping the existing route planning flow and app-facing response format.
-- **Run voice and route UI:** Excluded `trunk` roads from the OSM walking-graph filter in the graph-based version, replaced spoken “띵동” with a short tone, and changed when the pace-section example appears. Fixed a backend test race caused by a timed-out route-generation worker.
-- **Telemetry:** Added live-coaching usage and latency, app-session events, generic crash events, and supported Android ANR reporting to the consent-based telemetry flow and staff dashboard.
+- **Live coaching:** Backend `backend/api/services/live_run_coach.py:1–200`; Android `RunViewModel.kt:344–353`. ChatGPT added a per-kilometer Gemini request with split history, plan, next target, and nearby hill context. The normal kilometer summary and pace alerts remained rule-based; a failed AI request does not block them. Tests are in `backend/api/tests/test_live_run_coach.py:34–119`.
+- **Route generation:** PR #100 added the 0.5 km minimum, candidate regeneration with a `variation` value, and a road-segment reuse penalty to the then-current OSM walking-graph algorithm. The historical implementation is documented in PR #100. In the current snapshot, `backend/api/route_algorithm/algorithm.py:1,177–289` uses TMAP pedestrian routing; the OSM graph filter remains in `street_graph.py:20–72`, with tests in `test_street_graph.py:48–147`. Route construction and telemetry did not use an LLM.
+- **Voice and route input:** Android replaced spoken “띵동” with a tone (`RunTrackingService.kt:123–167,558`) and updated the focused pace-section example (`RouteInputScreen.kt:385–405`).
+- **Telemetry:** Backend `backend/api/views/telemetry.py:27–30,100–172`; Android `RunViewModel.kt:344–353`. ChatGPT added live-coaching usage/latency, app-session events, and coarse crash/ANR reporting to the opt-in telemetry flow. Backend tests are in `backend/api/tests/test_telemetry.py`.
 
-## 2. Prompt history and implementation record
+## 2. Prompt History
 
-The entries below summarize the supplied “What I decided,” “What ChatGPT did,” and “What I checked” notes. They paraphrase the work rather than presenting reconstructed prompts as direct quotations.
+The linked [Iteration 5 Prompt Log](AI-Collaboration-Prompt-Log-Iteration-5) preserves substantive prompts available from conversation in Korean.
 
-### SoonYoung Park (ChatGPT)
+## 3. What AI Did Well
 
-#### Live AI coaching
+- Implemented the accepted per-kilometer coaching flow across Django and Android, with backend input validation/rate limiting and Android tests for milestone requests. Evidence: `live_run_coach.py`, `RunViewModel.kt`; 9 targeted backend tests and Android unit tests/APK build passed. Fifteen synthetic responses were reviewed manually.
+- Implemented the 0.5 km validation, route regeneration, and graph-based reuse penalty for PR #100. Evidence: PR #100 and `algorithm.py`; 35 targeted backend tests and Android tests/build/Gradle Sync passed.
+- Added route geometry handling and waypoint-connection coverage (47 backend tests), then integrated TMAP pedestrian routing with provider error handling (57 targeted backend tests and a local-backend emulator route check).
+- Added telemetry dashboard and event coverage. Eight targeted telemetry tests and Android unit tests/APK build passed.
 
-- **What I decided:** Request one coaching cue after each completed kilometer through the existing Gemini provider. Send split history, the plan, the upcoming pace target, and nearby hills. Speak the regular kilometer summary immediately and append the AI cue asynchronously. Skip the AI cue on failure. Review synthetic scenarios manually rather than expecting one exact model response.
-- **What ChatGPT did:** Added the live coaching endpoint, input validation, rate limiting, and prompt construction. Connected kilometer milestones in Android `RunViewModel` to the request and text-to-speech output. Added Android/backend tests and a command to preview 15 synthetic scenarios.
-- **What I checked:** Nine targeted backend tests passed; Android unit tests and the debug APK build passed. Reviewed outputs for 15 scenarios. One request timed out during the initial run; the remaining run completed after the preview timeout was increased to 30 seconds.
+## 4. Hallucinations, Errors, and How We Caught Them
 
-#### Route minimum, regeneration, and graph-based reuse penalty (PR #100)
+- **Incorrect claim about PR #100:** ChatGPT later claimed the road-reuse penalty had not been implemented. SoonYoung pointed to the PR's Changes text and asked for another check. Reviewing the graph-based backend code confirmed `connect(..., reuse_penalty=10.0)`, used-edge costs, and tests for avoiding reused segments/reversals. The later TMAP migration replaced that graph-connection path, so the penalty is not present in the current TMAP implementation. The correction required an extra code-history review.
+- **Test race:** A timed-out route-generation worker could continue and affect a later test's mocked LLM call count. The failing test exposed it; ChatGPT updated the test cleanup/worker handling. The 66 targeted backend tests and Android unit tests/APK build then passed.
+- **LLM reliability:** A synthetic live-coaching request timed out at a 20-second preview timeout. The preview was rerun with a 30-second timeout. This was a validation-run timeout; it is not evidence that production requests always complete within that duration.
 
-- **What I decided:** Reject distances below 0.5 km while accepting exactly 0.5 km. Let runners request another candidate set by varying waypoint angles. In the graph-based route algorithm, discourage reusing road segments and immediate reversals when an alternative route exists, while allowing a reversal if the graph has no alternative.
-- **What ChatGPT did:** Added Android and backend distance validation; added the regeneration action, variation request value, loading/error feedback, route-segment reuse costs, and tests. Updated the route API documentation.
-- **What I checked:** Android unit tests, debug APK build, and Gradle Sync passed. Thirty-five targeted backend tests passed.
+## 5. Prompt Revisions
 
-#### OSM route geometry and waypoint connection
+The route-road request became more precise after the initial bridge-focused report. **Before:** “원효대교를 건널 수 밖에 없는 루트로 만들어서 경로 안내를 받았는데, 사람이 가는 길로 안내를 하지 않고 차가 가는길로 안내를 해” **After:** "원효대교 뿐만이 아니라 모든 한강 다리에 대해서 고려를 해봐" This clarified that the desired behavior was a general OSM road-class filter, not a bridge-specific exception. The implementation excluded `trunk` roads and added a test for that filter.
 
-- **What I decided:** Preserve full OSM edge geometry, avoid immediately retracing a street at a waypoint when another connected path exists, and allow reversal when the street graph has no alternative.
-- **What ChatGPT did:** Updated route serialization and local walking-graph construction to retain edge geometry, added compatibility handling for older geometry-free caches, and updated waypoint connection costs. Added tests for geometry and waypoint connection behavior.
-- **What I checked:** Forty-seven backend tests passed.
+The routing approach also changed over the iteration: PR #100 penalized reused OSM graph segments; a later decision selected TMAP pedestrian routing for route legs. This was an architectural change, not a prompt tweak. It means the old graph penalty must not be claimed as active in the current TMAP route generator.
 
-#### TMAP pedestrian routing
+## 6. What We Fixed by Hand and Why
 
-- **What I decided:** Use TMAP's pedestrian routing API for route segments and retain the existing route generation flow and client response format.
-- **What ChatGPT did:** Integrated TMAP pedestrian routing into backend route generation, handled provider responses/errors, and added tests for the integration and route flow.
-- **What I checked:** Fifty-seven targeted backend tests passed. Generated a route manually in the Android emulator against the local backend.
+- SoonYoung and the team selected requirements, checked test output, reviewed synthetic coaching responses, configured/obtained external API access, and performed the local-backend emulator route check. These are human decisions and verification.
+- For synthetic coaching preview only, the timeout was increased from 20 to 30 seconds after a preview call timed out. The current notes do not identify a user-authored source-code rewrite separate from ChatGPT's implementation.
 
-#### Run voice guidance and route-input UX
+## 7. Takeaway
 
-- **What I decided:** Exclude vehicle-oriented `trunk` roads from the OSM walking graph, use a short sound effect instead of spoken “띵동,” and show the pace-section example only when the empty field is focused.
-- **What ChatGPT did:** Updated the walking-graph filter and tests, replaced the spoken cue with a short Android tone, updated the pace-section placeholder behavior, and fixed a race in a route-generation test where a timed-out worker could affect a later mock call count.
-- **What I checked:** Sixty-six targeted backend tests passed. Android unit tests and the debug APK build passed.
-
-#### Telemetry health and live coaching events
-
-- **What I decided:** Keep telemetry opt-in and exclude account, location, written-plan, and detailed error data. Add live-coaching use/latency and collect coarse anonymous crash and ANR events.
-- **What ChatGPT did:** Added the missing dashboard template, telemetry event choices and migration, dashboard/API test coverage, Android live-coaching timing and app-session events, ANR detection from process-exit records, and updated consent descriptions.
-- **What I checked:** Eight telemetry backend tests passed. Android unit tests and the debug APK build passed.
-
-## 3. What AI did well
-
-- Turned agreed feature behavior into Android and Django changes, with focused tests added alongside the implementation.
-- Kept live coaching separate from GPS tracking and rule-based voice guidance so a slow or failed model request does not block ordinary run feedback.
-- Helped validate both provider behavior and app behavior through test commands, synthetic coaching scenarios, and a manual emulator route-generation check.
-- Helped document route API changes and telemetry fields as implementation changed.
-
-## 4. What we had to check or correct
-
-- **A later routing change removed an earlier algorithm behavior.** PR #100's graph-based implementation included a reuse penalty and tests for avoiding reused segments and immediate reversals. The later TMAP migration replaced the graph-based path-connection code. The current TMAP-based backend snapshot no longer contains that penalty or its tests, so the PR #100 behavior should not be described as present in the current route generator unless it is reimplemented around TMAP candidates.
-- **LLM output and latency need separate checks.** Synthetic scenarios helped review coaching responses, but output quality is subjective and provider latency can vary. A timeout during the initial preview required a longer timeout for the remaining scenario run.
-- **Automated tests do not replace device checks.** Route generation was manually checked in the emulator. Real GPS behavior, pedestrian route suitability, and spoken cue timing still require appropriate physical-device and outdoor testing.
-- **Test results apply to the named snapshot and scope.** The passing targeted suites document those runs; they should not be combined into one overall pass count or treated as proof that later provider migrations preserve earlier behavior.
-
+We will keep exact prompts and human edits with each PR, and verify behavior against the merged code after provider or routing architecture changes. We will also distinguish test-preview settings from production settings.
