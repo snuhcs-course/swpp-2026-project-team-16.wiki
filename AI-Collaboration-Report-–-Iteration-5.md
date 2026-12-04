@@ -1,6 +1,6 @@
 # AI Collaboration Report – Iteration 5
 
-**Tools used:** ChatGPT (SoonYoung Park), for the implementation and review work summarized below. This report is based on the supplied PR notes; exact original prompts were not retained.
+**Tools used:** ChatGPT (SoonYoung Park), for the implementation and review work summarized below.
 
 ## 1. Where AI was used
 
