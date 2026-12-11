@@ -313,7 +313,7 @@ Iteration 5 is the final iteration. The team will complete the demo video and fi
 
 
 
-## Log #12: 2026-12-04 (Beta Testing Preparation Review)
+## Log #12: 2026-12-04 (Iteration 5 Review + Post iteration)
 
 - **Date:** 2026-12-04
 - **Attendees:** Soonyoung Park (PM), Yewon Lee
