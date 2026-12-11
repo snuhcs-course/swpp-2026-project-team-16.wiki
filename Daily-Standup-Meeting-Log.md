@@ -310,3 +310,42 @@ Iteration 5 is the final iteration. The team will complete the demo video and fi
 - **Soonyoung Park:** 2 testers recruited.
 - **Yewon Lee:** 1–2 testers expected; approximately one additional tester is still needed.
 - Soonyoung will also join a group run to help test the group-running flow.
+
+
+
+## Log #12: 2026-12-04 (Beta Testing Preparation Review)
+
+- **Date:** 2026-12-04
+- **Attendees:** Soonyoung Park (PM), Yewon Lee
+- **Goal:** Prepare the beta test, review account and telemetry issues, and assign final Iteration 5 tasks
+
+### 1. Beta Testing Preparation
+
+- Invite testers to the KakaoTalk open chat on **12/6**. Use the chat for beta notices, questions, and feedback.
+- Prepare a Google Form for the post-test survey.
+- The tester notice will explain how to install the app through OneStore or the APK. If APK installation is blocked by Android security settings, include instructions for the relevant setting.
+- Ask testers to allow usage-statistics sharing on the app’s first screen so the team can collect opt-in telemetry.
+- Ask each tester to use RunTime for at least one run between **12/7 and 12/11**.
+- Set the survey deadline to **12/11 at 20:00**.
+- Ask testers to report issues that prevent them from using the app, such as being unable to access the app or server, in the open chat. They can also share other feedback in the chat as it comes up or include it in the survey.
+
+### 2. Account and Telemetry Dashboard Access
+
+- The current sign-up flow requires a name, email, and password; nickname is optional. Name uniqueness can prevent people with the same name from registering, even when they use different email addresses.
+- The team discussed using email as the login identifier instead of requiring a unique name.
+- The telemetry dashboard requires a Runtime username and password for staff access. Accounts created through Google sign-in do not have a password set, and the Runtime username may not be remembered.
+- **Yewon Lee (12/4):** Update login to use email and address staff account access for the telemetry dashboard.
+
+### 3. AI Coaching Tuning and Revalidation
+
+- **Soonyoung Park (12/5):** Tune AI coaching to prevent pace-conversion errors and ensure the coaching uses available uphill information. Since the app already announces the exact pace at each kilometre, AI coaching should focus on how the runner’s pace compares with the goal rather than repeating exact pace values.
+- **Soonyoung Park and Yewon Lee (during beta week):** Revalidate AI briefing and coaching after tuning, then compare the results with the previous validation.
+
+### 4. Beta Build and Tester Communications
+
+- Prepare the beta build and upload it to the testing channel by **12/6 at 23:59**.
+- **Soonyoung Park (12/5):** Prepare the open-chat announcement, installation instructions, and satisfaction survey. Share the beta-testing information in the testing channel as well.
+
+### 5. Final Submission
+
+- Submit the poster by **12/11**.
