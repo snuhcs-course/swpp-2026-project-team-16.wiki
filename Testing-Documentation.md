@@ -13,7 +13,7 @@
 | v0.4.2 | 2026-12-03 | Added Cycle 2 UAT results, acceptance-rate caveats, outdoor-test limitations, and the post-UAT fix/retest status | Soonyoung Park |
 | v0.4.3 | 2026-12-03 | Added cross-feature AI validation methods and results for pace planning, briefing, and live coaching | Soonyoung Park |
 | v0.4.4 | 2026-12-03 | Added Iteration 5 alpha results, limitations, and post-alpha fixes | Soonyoung Park |
-
+| v0.5.1 | 2026-12-11 | Added post-tuning revalidation results for AI briefing and live coaching, including human/AI-judge agreement and remaining issues | Soonyoung Park |
 
 ---
 
@@ -331,11 +331,59 @@ All rubric ratings used a 1–5 scale. Reviewers also marked critical failures s
 | Briefing | Human mean: **4.31/5**; LLM judge mean: **4.83/5**. Human scores were highest for factual grounding (4.81) and lower for actionability (3.94). Reviewers gave exactly the same score on 45% of rubric ratings and scores within one point on 89%. Both reviewers and the judge flagged BR-29 as a critical failure. |
 | Live coaching | Human mean: **3.95/5**; LLM judge mean: **4.28/5**. Priority alignment scored 4.44, while pace-context fit scored 3.30. Reviewers gave exactly the same score on 30% of rubric ratings and scores within one point on 86%. Both reviewers flagged seven critical cases; one reviewer flagged two more. The judge identified only one of the nine cases flagged by at least one reviewer. |
 
-#### Findings and Next Steps
+#### Initial Findings and Tuning
 
-The coaching review found pace-formatting errors, such as converting 407 seconds to 4:07 instead of 6:47, and missed or incorrect uphill guidance. We will fix pace formatting and hill-context handling, regenerate the affected outputs, and repeat the evaluation. We will also clarify rubric examples, resolve critical-failure disagreements, and check the AI judge against the reviewers’ agreed results.
+The initial review found live-coaching pace-formatting errors and missed or incorrect uphill guidance. The live-coaching prompt and backend response checks were then changed to avoid speaking exact pace values, calculate the split-to-target difference before the LLM call, and add a deterministic cue for the nearest uphill when the model omits it. This was prompt and response-handling tuning; the Gemini model was not fine-tuned. The briefing feature was not changed as part of this tuning.
 
-These are controlled synthetic-case results. They do not measure real-run user satisfaction or replace alpha and beta testing.
+These controlled synthetic cases do not measure real-run satisfaction or replace alpha and beta testing.
+
+### Post-Iteration: Post-Tuning Revalidation (2026-12-11)
+
+#### Method
+
+- Re-evaluated the same 40 briefing cases and 40 live-coaching scenarios using the existing 1–5 rubric. Human A, Human B, and the AI judge each rated four dimensions per case; critical failures were recorded separately as yes/no.
+- The coaching tuning changed the live-coaching prompt and backend safeguards. Briefing was re-run as a comparison, but was not tuned in this change.
+- Human means below are the average of Human A and Human B across all 40 cases. Agreement is the number of matching A/B scores across 160 case-dimension pairs. AI-human correlation is Spearman's rho between the average human score and the AI-judge score for each dimension.
+
+#### Results
+
+| Feature | Human mean before → after | Change | AI-judge mean before → after | Human A/B exact agreement before → after | Human A/B within 1 point before → after |
+|---|---:|---:|---:|---:|---:|
+| Briefing | 4.31 → 4.58 / 5 | +0.27 | 4.83 → 4.86 / 5 | 45% → 61% (98/160) | 89% → 98% (157/160) |
+| Live coaching | 3.95 → 4.27 / 5 | +0.32 | 4.28 → 4.66 / 5 | 30% → 54% (86/160) | 86% → 96% (154/160) |
+
+| Feature and rubric dimension | Human mean before → after | Change | AI-judge mean after |
+|---|---:|---:|---:|
+| Briefing: factual grounding | 4.81 → 4.75 | -0.06 | 4.83 |
+| Briefing: route coverage | 4.34 → 4.54 | +0.20 | 4.70 |
+| Briefing: actionability | 3.94 → 4.45 | +0.51 | 4.93 |
+| Briefing: spoken clarity | 4.15 → 4.60 | +0.45 | 4.98 |
+| Live coaching: pace-context fit | 3.30 → 3.96 | +0.66 | 4.08 |
+| Live coaching: priority alignment | 4.44 → 4.39 | -0.05 | 4.80 |
+| Live coaching: actionability and safety | 3.84 → 4.04 | +0.20 | 4.75 |
+| Live coaching: spoken clarity | 4.21 → 4.70 | +0.49 | 5.00 |
+
+The live-coaching outputs contained no explicit `mm:ss` or `분·초` pace expressions in the 40 reviewed cases. All eight scenarios with an upcoming hill mentioned the hill and its distance. Human critical-failure flags fell from nine coaching cases in the first review to zero in this review. This is a positive result for the targeted issues, but it does not establish that the errors are eliminated beyond these 40 synthetic scenarios.
+
+Briefing still had one critical factual issue: BR-26 had an unknown (`null`) signalized-crossing count, but the output stated there were no signalized crossings. Human B and the AI judge flagged it; Human A did not. The earlier critical case BR-29 was not flagged this time. The new result therefore shows a different, unresolved missing-data failure rather than a clean pass.
+
+#### AI-Judge Agreement and Interpretation
+
+| Dimension | Briefing AI-human rho before → after | Coaching AI-human rho before → after |
+|---|---:|---:|
+| Factual grounding / pace-context fit | 0.51 → 0.29 | 0.53 → 0.50 |
+| Route coverage / priority alignment | 0.31 → 0.30 | 0.60 → 0.33 |
+| Actionability / actionability and safety | 0.34 → 0.39 | 0.61 → 0.40 |
+| Spoken clarity | -0.18 → 0.24 | 0.23 → Not calculable* |
+
+\*For post-tuning coaching, the AI judge assigned a score of 5 to spoken clarity in all 40 cases, so the correlation is undefined. AI-judge scores were higher than the human mean in both features. The judge is a comparison signal, not the quality ground truth; human scores and critical-failure review remain primary.
+
+#### Conclusion and Follow-Up
+
+- **Live coaching improved on the human ratings:** the overall mean rose by 0.32 points. Pace-context fit rose by 0.66 and spoken clarity by 0.49. No critical failure was flagged in the 40 scenarios. Pace-context fit remains just below the pre-set 4.0/5 target at 3.96, so coaching does not yet meet every dimension target.
+- **Briefing's score rose, but this cannot be attributed to the coaching tuning:** briefing was not changed. Its actionability and clarity scores rose, but BR-26 still contains a critical unsupported claim when crossing data is unknown.
+- **Human agreement improved in this rating round**, but agreement on critical flags still differed for BR-26. The AI judge's correlation with human scores did not improve consistently; spoken-clarity correlation for coaching could not be calculated because its scores were constant.
+- Next, fix briefing behavior for unknown crossing counts, clarify the 3-versus-4 rubric anchors using examples, and re-run the affected briefing case. Keep the 40-case coaching set for a later regression check and include real-run feedback in beta.
 
 
 ## 4. Acceptance Testing (Starting in Iteration 3)
