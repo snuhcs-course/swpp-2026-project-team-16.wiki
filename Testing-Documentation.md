@@ -14,6 +14,8 @@
 | v0.4.3 | 2026-12-03 | Added cross-feature AI validation methods and results for pace planning, briefing, and live coaching | Soonyoung Park |
 | v0.4.4 | 2026-12-03 | Added Iteration 5 alpha results, limitations, and post-alpha fixes | Soonyoung Park |
 | v0.5.1 | 2026-12-11 | Added post-tuning revalidation results for AI briefing and live coaching, including human/AI-judge agreement and remaining issues | Soonyoung Park |
+| v0.5.2 | 2026-12-11 | Added beta tester survey results, recurring usability findings, and follow-up priorities | Soonyoung Park |
+
 
 ---
 
@@ -337,7 +339,7 @@ The initial review found live-coaching pace-formatting errors and missed or inco
 
 These controlled synthetic cases do not measure real-run satisfaction or replace alpha and beta testing.
 
-### Post-Iteration: Post-Tuning Revalidation (2026-12-11)
+### Iteration 5: Post-Tuning Revalidation (2026-12-11)
 
 #### Method
 
@@ -376,7 +378,7 @@ Briefing still had one critical factual issue: BR-26 had an unknown (`null`) sig
 | Actionability / actionability and safety | 0.34 → 0.39 | 0.61 → 0.40 |
 | Spoken clarity | -0.18 → 0.24 | 0.23 → Not calculable* |
 
-\*For post-tuning coaching, the AI judge assigned a score of 5 to spoken clarity in all 40 cases, so the correlation is undefined. AI-judge scores were higher than the human mean in both features. The judge is a comparison signal, not the quality ground truth; human scores and critical-failure review remain primary.
+*For post-tuning coaching, the AI judge assigned a score of 5 to spoken clarity in all 40 cases, so the correlation is undefined. AI-judge scores were higher than the human mean in both features. The judge is a comparison signal, not the quality ground truth; human scores and critical-failure review remain primary.
 
 #### Conclusion and Follow-Up
 
@@ -385,6 +387,7 @@ Briefing still had one critical factual issue: BR-26 had an unknown (`null`) sig
 - **Human agreement improved in this rating round**, but agreement on critical flags still differed for BR-26. The AI judge's correlation with human scores did not improve consistently; spoken-clarity correlation for coaching could not be calculated because its scores were constant.
 - Next, fix briefing behavior for unknown crossing counts, clarify the 3-versus-4 rubric anchors using examples, and re-run the affected briefing case. Keep the 40-case coaching set for a later regression check and include real-run feedback in beta.
 
+The workbooks record case IDs and ratings but not the exact model identifiers or prompt commit for each run. Output stochasticity and model-version differences therefore cannot be separated from prompt effects. All scores are exploratory results from 40 synthetic cases per feature, not proof of real-world performance.
 
 ## 4. Acceptance Testing (Starting in Iteration 3)
 
@@ -514,7 +517,7 @@ Telemetry payloads are limited to event name, outcome, duration, coarse failure 
 4. Compare event counts/outcomes with the observer sheet. Check that payloads do not contain prohibited personal or location data. Also verify that a tester who declines sharing can still use the app and submit feedback.
 5. Record missing, duplicate, delayed, or incorrect events as telemetry bugs and resolve them before relying on beta metrics.
 
-**Coverage limitation to verify before beta:** the current telemetry event list does not include a dedicated `live_coaching` event. During alpha, verify live coaching by checking the audible cue against the run scenario and record timeouts/failures in the observer sheet. If beta evaluation needs per-coaching-call completion and latency metrics, add and test a privacy-limited event before beta; do not infer those metrics from `run_session` alone.
+**Live-coaching telemetry:** a dedicated `live_coaching` event was added after the initial alpha plan. During beta, verify that consented coaching requests and outcomes appear in the telemetry dashboard; compare them with tester reports. Do not infer coaching-call counts or latency from `run_session` alone.
 
 #### Alpha Feedback and Issue Handling
 
@@ -535,7 +538,7 @@ Prioritize Blocker and Major issues before beta. Verify each fix against the rep
 
 - **Period:** Monday, December 7 through Friday, December 11, 2026.
 - **Target:** Five testers outside the development team who run at least once per week, ideally university students or working adults. Include a mix of current running-app users and runners who mainly track runs with a basic phone/watch app.
-- **Recruitment status:** `[N of 5 confirmed]`; update this number before presenting/submitting the plan. Record recruitment source and confirmation status in the team’s planning notes, not in telemetry.
+- **Recruitment status:** 4 beta survey responses were received. The total number recruited and any nonrespondents were not recorded.
 - **Setting:** Testers use their own supported Android phones and networks without a team member guiding routine use.
 
 #### Release and Device Requirements
@@ -625,10 +628,11 @@ These changes address reported usability and route-generation issues. Their effe
 
 #### Beta Results
 
-- **Testing period:** 
-- **App version and commit:** 
-- **Number of testers:** 
-- **Scenario completion:** 
-- **Issues found and fixes:** 
-- **Feedback summary:** 
-- **Release decision:** 
+- **Survey respondents:** 4. All reported running 1–2 times per week. One normally used Nike Run Club; three did not regularly use a running app.
+- **Activities reported:** 4/4 generated a route and viewed an AI briefing; 1/4 made a pace plan; 3/4 checked navigation during an outdoor run; 2/4 tried live AI coaching; 2/4 reviewed a run record and AI report. One respondent used app features without running.
+- **Ratings:** Overall satisfaction averaged **4.00/5** (n=4); likelihood to use RunTime again averaged **3.25/5** (n=4). AI briefing helpfulness averaged **3.25/5** (n=4). AI-coaching audio length/timing averaged **4.00/5** (n=4), though only two respondents reported trying AI coaching during a run.
+- **Positive feedback:** Start-to-destination routes were more satisfying than return-to-start loops. Testers liked kilometer pace updates and comparisons with the preceding pace. The AI report’s next-run suggestions were described as motivating and useful.
+- **Main issues:** Loop routes often included U-turns, repeated or visually indistinguishable segments, and unexpected detours; park-only requests were not reliably followed. Hill preferences sometimes led to stairs. Some turn cues were wrong or impossible to follow, and testers wanted clearer turnarounds, landmarks, and map zoom/location controls. The briefing was sometimes perceived as reading route statistics without adding context. Coaching was not memorable for some testers and was reportedly missed when pace increased. Some testers also found the route setup and controls difficult to understand on first use.
+- **Follow-up priorities:** Improve loop-route adherence, reduce and visually distinguish repeated segments, and make route direction/turnarounds clearer. Recheck turn-by-turn cue direction, pause-state visibility, and map zoom behavior on physical devices. Make briefings more useful while grounding every claim in route data, and verify that coaching responds to both faster and slower pace changes. Add concise first-use guidance for route and pace controls.
+- **Evidence limits:** These are self-reported results from four respondents, not a representative sample. The feedback form does not establish independent task-completion rates or task times. Two respondents tested live coaching and two reviewed run reports, so those feature ratings are based on limited exposure.
+- **Release decision:** The survey identifies follow-up usability and route-guidance work. A release decision should also use the separate beta issue log, regression results, and telemetry dashboard review.
