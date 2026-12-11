@@ -4,7 +4,7 @@
 - [Design Documentation](Design-Documentation)
 - [Testing Documentation](Testing-Documentation)
 - [Daily Standup Meeting Log](Daily-Standup-Meeting-Log)
-- [Release Readiness Report](Release-Readiness-Report)
+- [Release Readiness Report](https://github.com/snuhcs-course/swpp-2026-project-team-16/wiki/Realease-Readiness-Report)
 
 **AI Collaboration Reports**
 - [Iteration 1](https://github.com/snuhcs-course/swpp-2026-project-team-16/wiki/AI-Collaboration-report-:-Iteration-1)
