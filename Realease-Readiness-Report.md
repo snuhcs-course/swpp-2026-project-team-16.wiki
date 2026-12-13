@@ -22,7 +22,7 @@ The evaluated Iteration 5 beta APK was built from commit [`ee70976affb30e42d5fbd
 | Alpha, 30 Nov 2026 | 3 testers; 15/15 scenario attempts complete; 14 without help; SUS 82.5/100 | Limited evidence for real outdoor GPS, live coaching, and real-run reports. (Tested commit SHA: `21115e0b9a24b3f4c2dd7cc64d972171567678e6`) |
 | AI validation, 11 Dec 2026 | 100 pace cases; 40 briefing cases; 40 coaching scenarios; two human reviewers and an LLM judge for briefing/coaching | Synthetic, controlled cases. (Tested commit SHA: `ee70976affb30e42d5fbdc6ead1bc1af418574f1`) |
 | Beta survey, 7–11 Dec 2026 | 4 responses; overall satisfaction 4.00/5; reuse intention 3.25/5 | Self-reported convenience sample; no task-time or independent-completion records. Only 2/4 tried live coaching and 2/4 reviewed a run report. |
-| Operational telemetry | 37 opted-in sessions, 282 events, 0 reported crashes, 0.0% ANR proxy | Aggregate since 12 Sep, not separable to beta participants or the beta period. |
+| Operational telemetry, as of 12 Dec 2026 | 47 opted-in sessions, 413 events, 0 reported crashes, 0.0% ANR proxy | Aggregate since 12 Sep, not separable to beta participants. A 7-day window (since 5 Dec) is reported only for live coaching. |
 | Automated tests and coverage | 670+ backend and 400+ Android tests; backend overall coverage 85%; route algorithm 89.0%; backend API/services 84.5%; Android ViewModel 83.1%; Android data models 56.8% | Backend and Android automated test suites; Iteration 5 coverage results |
 
 ## 3. Quantitative telemetry analysis
@@ -31,13 +31,13 @@ The beta plan defines success rate as `succeeded / (succeeded + failed)`, and re
 
 | Feature | Uses | Observed success | Beta-plan target | Mean response | Target | Assessment |
 |---|---:|---:|---|---:|---:|---|
-| Route generation | 34 | 70.6% | ≥90% | 8.2 s | ≤30 s | Below success target. Six of ten failures were attributed to invalid input, including requests below 0.5 km; the aggregate still does not meet the target. |
-| Place search | 21 | 100% | ≥85% | 0.54 s | ≤3 s | Meets both targets in the aggregate sample. |
+| Route generation | 61 | 75.4% | ≥90% | 10.4 s | ≤30 s | Below success target. Of 15 failures, 8 were invalid-input rejections, 4 were network failures, and 3 were server failures. Valid-input success was 86.8% (46/53), also below target. |
+| Place search | 47 | 100% | ≥85% | 0.54 s | ≤3 s | Meets both targets in the aggregate sample. |
 | Pace planning | 3 | 100% | ≥90% | 6.8 s | ≤10 s | Meets targets, but only three operations were recorded. |
-| Run report | 13 | 100% | ≥85% | 7.6 s | ≤10 s | Meets targets in the aggregate sample. |
-| Live coaching | 9 | 55.6% | No success-rate threshold; latency ≤10 s | 5.7 s | ≤10 s | Mean latency meets target; success is weak. Four server errors occurred before the 2 and 5 Dec fixes. The aggregate telemetry covers the full reporting period and does not provide a separate post-fix beta rate. |
-| Authentication | 30 | 50.0% | ≤5 s average | 0.48 s | ≤5 s | All 15 failures were recorded as wrong-password input errors; not evidence of server failure. |
-| Run sessions | 18 | 17 completed | No numeric target | — | — | Completion ratio 94.4%; events cannot be linked to beta survey respondents. |
+| Run report | 16 | 100% | ≥85% | 8.0 s | ≤10 s | Meets targets in the aggregate sample. |
+| Live coaching | 17 | 64.7% | No success-rate threshold; latency ≤10 s | 6.0 s | ≤10 s | Mean latency meets target; success is weak. All 6 failures were server errors, and 5 of them occurred after the 5 Dec coaching update (6 of 11 requests succeeded since 5 Dec). |
+| Authentication | 32 | 53.1% | ≤5 s average | 0.48 s | ≤5 s | All 15 failures were classified as input errors (rejected credentials or invalid input), not server errors. Telemetry does not record the specific cause of each rejection. |
+| Run sessions | 22 | 20 completed | No numeric target | — | — | Completion ratio 90.9%; events cannot be linked to beta survey respondents. |
 
 Zero crashes and a 0.0% ANR proxy are recorded against the beta plan’s `<1%` goal. Telemetry is opt-in and aggregated across the reporting period, so the results cannot be attributed to individual beta participants. The ANR rate is a delayed, consent-limited proxy based on app-process records and session starts.
 
@@ -65,9 +65,9 @@ Four respondents rated briefing helpfulness 3.25/5 (n=4), overall satisfaction 4
 | Turn directions can be incorrect or impossible to follow. Testers also reported difficulty with map zoom, repeated-route visibility, turnaround points, and pause-state feedback. | Major — open; follow-up planned before public release | These issues were reported during beta navigation. Verify turn cues, map controls, and pause/resume feedback in outdoor walk/run checks on multiple Android devices. |
 | In case BR-26, the briefing stated that there were no signalized crossings even though the crossing count was unknown. | Major — critical AI quality failure; open | BR-26 failed the pre-set zero-critical-failure criterion. Update the handling of unknown route data and recheck this case and the full briefing set. |
 | Live-coaching pace-context fit scored 3.96/5, below the pre-set 4.0/5 target. | AI quality criterion not met; follow-up planned | No critical failures were found in the 40 synthetic scenarios. Only two beta respondents tried live coaching, so real-run feedback remains limited. |
-| Route-generation success was 75.4%, below the beta-plan target of 90%. | Operational target not met | 8 of the 15 failures were invalid-input rejections; the remaining 7 were network or server failures. Valid-input success was 86.8%(46/53), also below target. Report both rates. |
-| Live-coaching request failed with server errors in 6 of 17 operations, 5 of them during the beta period(after the 5 Dec coaching update). | Major — open | Testers may miss kilometer coaching. Inspect server logs for Gemini error and timeouts, add a retry of a rule-based fallback cue, and remeasure the success rate. |
-| Route facts(signalized crossing, elevation gain) have not been checked against human-verified ground truth. | Major — open | Beta testers reported route information that seemed inaccurate, and BR-26 involved crossing data. Complete the 8-route ground-truth evaluation against the pre-registered thresholds. |
+| Route-generation success was 75.4%, below the beta-plan target of 90%. | Operational target not met | 8 of the 15 failures were invalid-input rejections; the remaining 7 were network or server failures. Valid-input success was 86.8% (46/53), also below target. Report both rates. |
+| Live-coaching requests failed with server errors in 6 of 17 operations, 5 of them during the beta period (after the 5 Dec coaching update). | Major — open | Testers may miss kilometre coaching. Inspect server logs for Gemini errors and timeouts, add a retry or a rule-based fallback cue, and re-measure the success rate. |
+| Route facts (signalized crossings, elevation gain) have not been checked against human-verified ground truth. | Major — open | Beta testers reported route information that seemed inaccurate, and BR-26 involved crossing data. Complete the 8-route ground-truth evaluation against the pre-registered thresholds. |
 
 The [Android Build workflow for the evaluated commit](https://github.com/snuhcs-course/swpp-2026-project-team-16/actions/runs/47629357034) (`ee70976affb30e42d5fbdc6ead1bc1af418574f1`) succeeded and produced an APK artifact.
 
